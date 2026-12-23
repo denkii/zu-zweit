@@ -35,6 +35,7 @@ const app = {
 }
 const page = () => location.hash.replace(/^#\/?/, '')
 function menu() {
+  $('#demo').textContent = t('demo')
   const here = pages[page()] ? page() : ''
   nav.innerHTML = String(html`${Object.entries(pages).map(([path, [key]]) => html`<a href="#/${path}" ${here === path ? html`aria-current="page"` : ''}>${icons[key]}<span>${t(key)}</span>${key === 'letters' && app.home.letters_new ? html`<i>${app.home.letters_new}</i>` : ''}</a>`)}`)
 }
@@ -71,6 +72,6 @@ setInterval(again, 30000)
 setInterval(() => view?.tick?.(), 5000)
 
 setLang(lang)
-if (isDemo) { $('#demo').textContent = t('demo'); $('#demo').hidden = false }
+$('#demo').hidden = !isDemo
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 if (await api.start(() => { if (inside) out() })) enter(); else out()
