@@ -1,5 +1,5 @@
 // The network comes first, so updates show at once; the saved copy is for being offline.
-const CACHE = 'zu-zweit-1'
+const CACHE = 'zu-zweit-2'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('zu-zweit-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('push', e => {
@@ -20,7 +20,7 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
-  e.respondWith(fetch(e.request).then(res => {
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))) }
     return res
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? (e.request.mode === 'navigate' ? await caches.match('./') : null) ?? Response.error()))

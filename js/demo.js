@@ -7,10 +7,12 @@ const empty = new URLSearchParams(globalThis.location?.search).has('empty')
 const past = min => new Date(Date.now() - min * 6e4).toISOString()
 
 const S = empty ? {
-  meet: null, me: { id: 'me', name: '', lang: 'de', mood: null, place: null, zone: null }, partner: null, days: {}, letters: [], got: [], sent: [],
+  meet: null, since: null, plans: [], mails: [], asks: {}, me: { id: 'me', name: '', admin: true, lang: 'de', mood: null, place: null, zone: null }, partner: null, days: {}, letters: [], got: [], sent: [],
 } : {
-  meet: shift(23), got: [past(12), past(190)], sent: [past(300)],
-  me: { id: 'me', name: 'Alex', lang: 'de', mood: 'tired', mood_at: past(50), place: 'Zürich', lat: 47.4, lon: 8.5, zone },
+  meet: shift(23), since: shift(-611), asks: { [shift(2)]: 'Welches Lied gehört nur uns?' }, mails: [{ subject: 'Ein Brief wartet auf dich', to_me: false, at: past(1500), state: 'sent' }],
+  plans: [{ id: 'p1', text: 'Nordlichter sehen', mine: true, done_at: null }, { id: 'p2', text: 'Zusammen Ramen kochen', mine: false, done_at: null }, { id: 'p3', text: 'Eine Nacht im Zelt', mine: true, done_at: past(90000) }],
+  got: [past(12), past(190)], sent: [past(300)],
+  me: { id: 'me', name: 'Alex', admin: true, lang: 'de', mood: 'tired', mood_at: past(50), place: 'Zürich', lat: 47.4, lon: 8.5, zone },
   partner: { name: 'Kim', lang: 'en', mood: 'happy', mood_at: past(20), place: 'Tokio', lat: 35.7, lon: 139.7, zone: 'Asia/Tokyo' },
   days: {
     [today()]: { q: 0, theirs: 'Eine alte Frau hat mir im Zug ihre halbe Mandarine geschenkt. Einfach so!', photo: { theirs: 'demo:1' } },
@@ -25,7 +27,7 @@ const S = empty ? {
 }
 const entry = day => {
   const d = S.days[day] ?? {}, p = d.photo ?? {}
-  return { day, q: d.q ?? null,
+  return { day, q: d.q ?? null, ask: S.asks[day] ?? null,
     answer: { mine: d.mine ?? null, theirs_in: Boolean(d.theirs), theirs: d.mine ? d.theirs ?? null : null },
     photo: { mine: p.mine ?? null, theirs_in: Boolean(p.theirs), theirs: p.mine ? p.theirs ?? null : null } }
 }
@@ -36,7 +38,7 @@ export const signIn = async () => null
 export const signOut = async () => location.reload()
 export async function home() {
   await wait(60)
-  return copy({ today: today(), zone, meet: S.meet, me: S.me, partner: S.partner, day: entry(today()),
+  return copy({ today: today(), zone, meet: S.meet, since: S.since, me: S.me, partner: S.partner, day: entry(today()),
     letters_new: S.letters.filter(l => !l.mine && !l.opened_at && !(l.not_before > today())).length,
     thoughts: { got: S.got.length, sent: S.sent.length, got_at: S.got[0] ?? null } })
 }
@@ -76,6 +78,31 @@ export async function openLetter(id) {
   return letter(l)
 }
 export async function deleteLetter(id) { const i = S.letters.findIndex(l => l.id === id && l.mine && !l.opened_at); if (i < 0) fail('22023'); S.letters.splice(i, 1) }
+export async function since(day) { S.since = day }
+export async function stars() {
+  const real = Object.keys(S.days).map(day => { const d = S.days[day], p = d.photo ?? {}; return { day, level: Math.max(+Boolean(d.mine) + +Boolean(d.theirs), +Boolean(p.mine) + +Boolean(p.theirs)) } })
+  const older = empty ? [] : Array.from({ length: 70 }, (_, i) => i + 4).filter(i => i % 9 !== 5).map(i => ({ day: shift(-i), level: i % 7 === 3 ? 1 : 2 }))
+  return [...older, ...real].filter(s => s.level).sort((a, b) => a.day < b.day ? -1 : 1)
+}
+export async function plans() { return copy(S.plans) }
+export async function planAdd(text) { S.plans.unshift({ id: crypto.randomUUID(), text: text.trim(), mine: true, done_at: null }) }
+export async function planDone(id, done) { S.plans.find(p => p.id === id).done_at = done ? past(0) : null; S.plans.sort((a, b) => Boolean(a.done_at) - Boolean(b.done_at)) }
+export async function planDelete(id) { S.plans = S.plans.filter(p => p.id !== id) }
+export async function ask(day, text) { if (S.days[day]?.theirs || S.days[day]?.mine) fail('ZZ001'); if (text) S.asks[day] = text.trim(); else delete S.asks[day] }
+export async function admin() {
+  const days = Object.values(S.days), count = f => days.filter(f).length
+  return copy({ people: [
+    { name: S.me.name, me: true, lang: S.me.lang, devices: 1, answers: count(d => d.mine), photos: count(d => d.photo?.mine), letters: S.letters.filter(l => l.mine).length, thoughts: S.sent.length },
+    ...S.partner ? [{ name: S.partner.name, me: false, lang: S.partner.lang, devices: 2, answers: count(d => d.theirs), photos: count(d => d.photo?.theirs), letters: S.letters.filter(l => !l.mine).length, thoughts: S.got.length }] : [],
+  ], asks: Object.keys(S.asks).sort().map(day => ({ day, ask: S.asks[day], open: true })), mails: S.mails, mails_left: 20 - S.mails.length })
+}
+export async function sendMail({ toMe, subject }) { await wait(500); S.mails.unshift({ subject, to_me: toMe, at: past(0), state: 'sent' }); return 'sent' }
+// The invented partner comes by after a moment and answers a finger with their own.
+export function live({ here, touch }) {
+  if (!S.partner) return { touch() {}, news() {}, stop() {} }
+  let timer, then = setTimeout(() => here(true), 1800)
+  return { touch(p) { if (!p) { clearTimeout(timer); timer = null; return setTimeout(() => touch(null), 500) } timer ??= setTimeout(() => touch({ x: 1 - p.x, y: p.y }), 1100) }, news() {}, stop() { clearTimeout(timer); clearTimeout(then) } }
+}
 export const pushKey = async () => null
 export const pushOn = async () => {}
 export const pushOff = async () => {}

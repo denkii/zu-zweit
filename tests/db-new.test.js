@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fresh, no, A, B, X } from './db-helper.js'
+
+test('plans belong to both, and only to them', async () => {
+  const { call } = await fresh()
+  const id = await call(A, 'zz_plan_add', '  Nordlichter sehen ')
+  await call(B, 'zz_plan_add', 'Kochkurs'); await call(B, 'zz_plan_done', id, true)
+  const list = await call(A, 'zz_plans')
+  assert.deepEqual(list.map(p => [p.text, Boolean(p.done_at), p.mine]), [['Kochkurs', false, false], ['Nordlichter sehen', true, true]])
+  await call(A, 'zz_plan_done', id, false); assert.equal((await call(A, 'zz_plans')).find(p => p.id === id).done_at, null)
+  await call(B, 'zz_plan_delete', id); assert.equal((await call(A, 'zz_plans')).length, 1)
+  await no(call(A, 'zz_plan_add', '   '), '23514')
+  for (const f of [['zz_plans'], ['zz_plan_add', 'x'], ['zz_stars'], ['zz_since', '2024-01-01']]) await no(call(X, ...f), '42501')
+})
+test('the day it began, seen by both', async () => {
+  const { call, before } = await fresh()
+  await call(B, 'zz_since', '2024-05-04'); assert.equal((await call(A, 'zz_home')).since, '2024-05-04')
+  await no(call(A, 'zz_since', before(-2)), '22023')
+  await call(A, 'zz_since', null); assert.equal((await call(B, 'zz_home')).since, null)
+})
+test('a star shines fully once both were there', async () => {
+  const { call, today, before } = await fresh()
+  await call(A, 'zz_answer', today, 1, 'ja'); await call(A, 'zz_answer', before(1), 2, 'a'); await call(B, 'zz_answer', before(1), 2, 'b')
+  assert.deepEqual(await call(B, 'zz_stars'), [{ day: before(1), level: 2 }, { day: today, level: 1 }])
+})
+test('an own question replaces the usual one, until somebody has answered', async () => {
+  const { call, today, before } = await fresh()
+  await no(call(B, 'zz_ask', today, 'Hm?'), '42501')
+  await no(call(A, 'zz_ask', before(1), 'Zu spät?'), '22023')
+  await call(A, 'zz_ask', today, ' Was kochen wir zuerst? '); await call(A, 'zz_ask', before(-1), 'Morgen?')
+  assert.equal((await call(B, 'zz_home')).day.ask, 'Was kochen wir zuerst?')
+  assert.deepEqual(await call(B, 'zz_days', null), [])
+  assert.deepEqual(await call(B, 'zz_stars'), [])
+  await call(B, 'zz_answer', today, 3, 'Pizza'); await no(call(A, 'zz_ask', today, 'Doch anders?'), 'ZZ001')
+  await call(A, 'zz_ask', before(-1), null)
+  assert.deepEqual((await call(A, 'zz_admin')).asks, [{ day: today, ask: 'Was kochen wir zuerst?', open: false }])
+})
+test('the admin area shows numbers, never words, addresses or closed letters', async () => {
+  const { call, today } = await fresh()
+  await call(B, 'zz_answer', today, 1, 'GEHEIM'); await call(B, 'zz_write_letter', 'GEHEIM', 'GEHEIM', null)
+  await no(call(B, 'zz_admin'), '42501'); await no(call(X, 'zz_admin'), '42501')
+  const o = await call(A, 'zz_admin')
+  assert.deepEqual(o.people.map(p => [p.name, p.me, p.answers, p.letters, p.devices]), [['Ana', true, 0, 0, 0], ['Ben', false, 1, 1, 0]])
+  assert.doesNotMatch(JSON.stringify(o), /GEHEIM|example\.com/)
+  assert.deepEqual([(await call(A, 'zz_home')).me.admin, (await call(B, 'zz_home')).partner.admin], [true, true])
+})
+test('email: only the admin, only to the two, at most 20 a day, never twice', async () => {
+  const { call, as, db } = await fresh(), service = (fn, ...a) => call(null, fn, ...a), role = async (sql, args) => (await as(null, sql, args, 'service_role'))[0].r
+  await no(call(B, 'zz_mail', false, 'Hi'), '42501'); await no(call(A, 'zz_mail', false, ' '), '23514')
+  const id = await call(A, 'zz_mail', false, 'Hallo\r\nBcc: x')
+  await no(service('zz_mail_job', id), '42501'); await no(call(A, 'zz_mail_job', id), '42501')
+  assert.deepEqual(await role('select public.zz_mail_job($1) as r', [id]), { email: 'ben@example.com', name: 'Ben', lang: 'en', from: 'Ana', subject: 'Hallo Bcc: x' })
+  assert.equal(await role('select public.zz_mail_job($1) as r', [id]), null)
+  await role('select public.zz_mail_done($1, true) as r', [id])
+  assert.deepEqual((await call(A, 'zz_admin')).mails.map(m => [m.subject, m.to_me, m.state]), [['Hallo Bcc: x', false, 'sent']])
+  const own = await call(A, 'zz_mail', true, 'Test'); assert.equal((await role('select public.zz_mail_job($1) as r', [own])).email, 'ana@example.com')
+  await db.exec(`insert into zz.mails (from_user, to_user, subject) select '${A}', '${B}', 'x' from generate_series(1, 18)`)
+  await no(call(A, 'zz_mail', false, 'zu viel'), 'ZZ003'); assert.equal((await call(A, 'zz_admin')).mails_left, 0)
+})
+test('being there together: a room only the two can enter', async () => {
+  const { as, db } = await fresh(), say = (who, topic, role) => db.query(`select set_config('test.topic', $1, false)`, [topic]).then(() => as(who, `insert into realtime.messages (topic, extension) values ($1, 'broadcast')`, [topic], role))
+  await say(A, 'zz:us'); await no(say(X, 'zz:us'), '42501'); await no(say(null, 'zz:us', 'anon'), '42501'); await no(say(A, 'other'), '42501')
+  await db.query(`select set_config('test.topic', 'zz:us', false)`)
+  assert.equal((await as(B, 'select * from realtime.messages')).length, 1); assert.equal((await as(X, 'select * from realtime.messages')).length, 0)
+})

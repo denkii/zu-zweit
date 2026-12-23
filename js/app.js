@@ -1,24 +1,34 @@
 import { api, isDemo } from './backend.js'
 import { t, lang, setLang } from './i18n.js'
 import { html, $, icons, toast } from './ui.js'
+import { hourIn, sky as look, sunAt, daysUntil, closeness } from './day.js'
+import { heaven, picture } from './heaven.js'
+import { sparks } from './sparks.js'
+import { weather } from './weather.js'
+import { glide, toTop, calm, gsap } from './motion.js'
 import { today } from './views/today.js'
 import { letters } from './views/letters.js'
 import { diary } from './views/diary.js'
 import { settings } from './views/settings.js'
+import { admin } from './views/admin.js'
 import { login } from './views/login.js'
 
-const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings] }
+const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings], admin: ['a_title', admin, 'us'] }
 const main = $('#main'), nav = $('#nav')
 let view = null, signedIn = false, inside = false, last = ''
 
 const app = {
-  home: null,
+  home: null, seen: [null, null], live: null, peer: false,
+  sky: heaven($('#sky')), sparkCanvas: $('#sparks'), sparks: sparks($('#sparks')),
   get name() { return app.home?.partner?.name || t('partner') },
-  typing: () => Boolean(document.activeElement?.closest('#main input, #main textarea, dialog')) || Boolean($('dialog[open]')),
+  days: () => daysUntil(app.home.meet, app.home.today),
+  tell: () => app.live?.news(), // the other phone looks at once instead of in half a minute
+  typing: () => Boolean(document.activeElement?.closest('#main input:not([type=radio]), #main textarea, dialog')) || Boolean($('dialog[open]')),
   async refresh() {
     app.home = await api.home()
     const now = JSON.stringify(app.home), changedLang = app.home.me.lang !== lang
     setLang(app.home.me.lang)
+    if (now !== last) paint()
     if (changedLang) route()
     else if (now !== last) { view?.update?.(); menu() }
     last = now
@@ -33,31 +43,67 @@ const app = {
     }
   },
 }
+// The sky of a person: the real hour and the real weather of their place.
+function skyOf(p, seen) {
+  const hour = hourIn(p?.zone ?? undefined), s = sunAt(hour, seen)
+  return picture({ look: look(hour, seen), x: s.x, y: s.y * .84, moon: s.moon, kind: seen?.kind ?? 'clear' })
+}
+// The stars of today: every "thinking of you" hangs in the sky of the one who got it. They keep clear of the drops.
+const star = (side, i) => ({ id: `${side}${i}`, x: (side ? .54 : .04) + ((i * 29 + 11) % 43) / 100, y: i % 2 ? .77 + ((i * 7) % 11) / 100 : .06 + ((i * 5) % 12) / 100 })
+function paint() {
+  const h = app.home
+  if (!h) { app.sky.skies(skyOf({ zone: 'Europe/Zurich' }), skyOf({ zone: 'Asia/Tokyo' })); app.sky.gifts([]); app.sky.set({ join: .42, show: 1, low: .5, lampA: .8, lampB: .8, dim: 0, lift: 0 }); return }
+  app.sky.skies(skyOf(h.me, app.seen[0]), skyOf(h.partner, app.seen[1]))
+  const own = inside && page() === ''
+  app.sky.set({ join: closeness(app.days()), show: own ? 1 : 0, low: own ? .5 : .8, lampA: 1, lampB: app.peer ? 1 : .06, ...own ? {} : { dim: .34, lift: 0 } })
+  app.sky.gifts([...Array.from({ length: Math.min(12, h.thoughts.got) }, (_, i) => star(0, i)), ...Array.from({ length: Math.min(12, h.thoughts.sent) }, (_, i) => star(1, i))])
+}
+async function outside() {
+  if (!app.home) return paint()
+  const next = await Promise.all([weather(app.home.me), weather(app.home.partner)]), news = JSON.stringify(next) !== JSON.stringify(app.seen)
+  app.seen = next; paint()
+  if (news && page() === '' && !app.typing()) view?.update?.()
+}
 const page = () => location.hash.replace(/^#\/?/, '')
-function menu() {
+function menu(jump) {
   $('#demo').textContent = t('demo')
-  const here = pages[page()] ? page() : ''
-  nav.innerHTML = String(html`${Object.entries(pages).map(([path, [key]]) => html`<a href="#/${path}" ${here === path ? html`aria-current="page"` : ''}>${icons[key]}<span>${t(key)}</span>${key === 'letters' && app.home.letters_new ? html`<i>${app.home.letters_new}</i>` : ''}</a>`)}`)
+  const here = pages[page()]?.[2] ?? (pages[page()] ? page() : '')
+  if (!nav.firstElementChild) nav.innerHTML = '<span class="lens"></span>'
+  for (const a of nav.querySelectorAll('a')) a.remove()
+  nav.insertAdjacentHTML('beforeend', String(html`${Object.entries(pages).filter(([, p]) => !p[2]).map(([path, [key]]) => html`<a href="#/${path}" ${here === path ? html`aria-current="page"` : ''}>${icons[key]}<span>${t(key)}</span>${key === 'letters' && app.home.letters_new ? html`<i>${app.home.letters_new}</i>` : ''}</a>`)}`))
+  const to = $('a[aria-current]', nav), was = nav.dataset.here
+  nav.dataset.here = here
+  glide($('.lens', nav), to, jump || was === undefined || was === here)
 }
 function route() {
   if (!inside) return
+  view?.leave?.(); view = null
   const [key, make] = pages[page()] ?? pages['']
   const root = document.createElement('div')
-  root.className = `page ${key}`
+  root.className = `page ${pages[page()] ? page() || 'today' : 'today'}`
   main.replaceChildren(root)
   document.title = `${t(key)} | Zu zweit`
-  menu(); view = make(root, app); scrollTo(0, 0)
+  toTop(); menu(); paint(); view = make(root, app)
   if (last) app.refresh().catch(() => {})
 }
 function out(message) {
-  signedIn = waiting = inside = false; view = null; app.home = null; last = ''
-  nav.hidden = true
+  signedIn = waiting = inside = false; view?.leave?.(); view = null; app.home = null; last = ''; app.seen = [null, null]
+  app.live?.stop(); app.live = null; app.peer = false
+  nav.hidden = true; paint()
   login(main, () => { signedIn = true; enter() }, message)
+}
+function meetLive() {
+  app.live?.stop()
+  app.live = api.live({
+    here(on) { if (on === app.peer) return; app.peer = on; paint(); view?.there?.(); if (on) { const p = app.sky.place(); if (page() === '' && scrollY < 80 && !calm()) app.sparks.burst(innerWidth / 2 + p.house, p.low - 24, { count: 12, speed: 70, colors: ['#ffd08a', '#fff3d6'] }) } },
+    touch(p) { view?.touch?.(p) },
+    news() { if (!app.typing()) app.refresh().then(() => { if (page() === 'us') view?.update?.() }).catch(() => {}) },
+  })
 }
 const soon = ms => new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('slow'), { code: 'offline' })), ms))
 let trying = false, waiting = false
 function hold(text, button) {
-  main.innerHTML = String(html`<div class="page wait"><p>${text}</p>${button ? html`<button class="main">${t('retry')}</button>` : ''}</div>`)
+  main.innerHTML = String(html`<div class="page wait"><p class="card">${text}</p>${button ? html`<button class="main">${t('retry')}</button>` : ''}</div>`)
   if (button) $('button', main).onclick = () => { hold(t('loading')); enter() }
 }
 async function enter() {
@@ -75,15 +121,18 @@ async function enter() {
   setLang(app.home.me.lang); last = JSON.stringify(app.home)
   inside = true; nav.hidden = false
   navigator.storage?.persist?.().catch(() => {}) // asks the browser not to clear the saved sign-in
-  route()
+  route(); meetLive(); outside().catch(() => {})
+  if (gsap && !calm()) gsap.from(nav, { y: 90, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform' })
 }
-addEventListener('hashchange', () => { route(); main.focus({ preventScroll: true }) })
-const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); view?.look?.() } }
+addEventListener('hashchange', () => { route(); if (inside) main.focus({ preventScroll: true }) })
+const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); outside().catch(() => {}) } }
 document.addEventListener('visibilitychange', again); addEventListener('online', again)
 setInterval(again, 30000); setInterval(() => { if (waiting) again() }, 5000)
-setInterval(() => view?.tick?.(), 5000)
+setInterval(() => view?.tick?.(), 5000); setInterval(() => { if (!document.hidden) paint() }, 60000)
+addEventListener('resize', () => { if (inside) menu(true) })
+document.addEventListener('gesturestart', e => e.preventDefault())
 
-setLang(lang)
+setLang(lang); paint()
 $('#demo').hidden = !isDemo
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 signedIn = await api.start(() => { if (signedIn) out() })

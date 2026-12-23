@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayIn, daysUntil, clock, ago, sky, sunAt } from '../js/day.js'
+import { dayIn, daysUntil, clock, ago, sky, sunAt, closeness, together } from '../js/day.js'
+import { heart, daysIn, monthPlus } from '../js/stars.js'
+import { card } from '../supabase/functions/zz-mail/card.js'
 import { QUESTIONS, questionFor } from '../js/questions.js'
 import { TEXTS, t, setLang } from '../js/i18n.js'
 
@@ -50,6 +52,28 @@ test('both languages have the same texts and gaps', () => {
   for (const k of Object.keys(TEXTS.de)) assert.equal(gaps(TEXTS.de[k]), gaps(TEXTS.en[k]), k)
   assert.ok(Object.values(TEXTS.de).every(s => !/ß/.test(s)))
   setLang('de')
-  assert.equal(t('days', { n: 23 }), 'Noch 23 Tage')
-  assert.equal(t('days', { n: 1 }), 'Noch 1 Tag')
+  assert.equal(t('w_days', { n: 23 }), '23 Tage zusammen')
+  assert.equal(t('w_days', { n: 1 }), '1 Tag zusammen')
+})
+test('the drops come closer day by day and are one on the day itself', () => {
+  assert.deepEqual([closeness(null), closeness(-1), closeness(0)], [0, 0, 1])
+  const near = [200, 60, 23, 7, 1].map(closeness); assert.deepEqual(near, [...near].sort((a, b) => a - b)); assert.ok(near[4] < 1)
+})
+test('days together and the next feast', () => {
+  assert.equal(together(null, '2026-12-23'), null)
+  assert.deepEqual(together('2026-12-23', '2026-12-23'), { days: 0, next: { count: 100, day: '2027-04-02' } })
+  assert.deepEqual(together('2024-12-24', '2026-12-23'), { days: 729, next: { years: 2, day: '2026-12-24' } })
+  assert.deepEqual(together('2024-12-23', '2026-12-23').next, { count: 800, day: '2027-03-03' })
+  assert.deepEqual(together('2024-02-29', '2026-12-31').next, { years: 3, day: '2027-02-28' })
+})
+test('every day of a month has its own place on the heart, big enough for a finger', () => {
+  for (const m of ['2026-02', '2026-12', '2028-02']) {
+    const s = heart(m); assert.equal(s.length, daysIn(m)); assert.equal(s.at(-1).day, `${m}-${daysIn(m)}`)
+    for (const [i, a] of s.entries()) { assert.ok(a.x > 3 && a.x < 97 && a.y > 2 && a.y < 98); for (const b of s.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 6, `${a.day} ${b.day}`) }
+  }
+  assert.deepEqual([monthPlus('2026-12', 1), monthPlus('2026-01', -1)], ['2027-01', '2025-12'])
+})
+test('an email never carries page code and always leads to the app', () => {
+  const m = card({ text: 'Hi <img src=x>\n"du"', lang: 'en', button: 'x' })
+  assert.doesNotMatch(m, /<img/); assert.match(m, /Hi &#60;img src=x&#62;<br>&#34;du&#34;/); assert.match(m, /href="https:\/\/denkii\.github\.io\/zu-zweit\/#\/"/)
 })

@@ -20,6 +20,21 @@ export function ago(iso, lang, now = new Date()) {
 }
 export const longDay = (day, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-CH' : 'en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(noon(day)))
 
+export const shortDay = (day, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-CH' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(noon(day)))
+export const plus = (day, n) => new Date(noon(day) + n * 864e5).toISOString().slice(0, 10)
+// How near the day is, from 0 (far) to 1 (today). The two drops and the two skies grow together by it.
+export const closeness = days => days == null || days < 0 ? 0 : days === 0 ? 1 : .86 * Math.exp(-days / 24)
+// Days together, and the next day worth a small feast: a round number or a year.
+export function together(since, today) {
+  if (!since) return null
+  const days = daysUntil(today, since), step = days < 1000 ? 100 : 500, round = (Math.floor(days / step) + 1) * step
+  const [y, m, d] = since.split('-').map(Number)
+  let years = Number(today.slice(0, 4)) - y, year
+  do { const last = new Date(Date.UTC(y + years, m, 0)).getUTCDate(); year = `${y + years}-${String(m).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`; if (year > today && years > 0) break; years++ } while (years < 200)
+  const at = plus(since, round)
+  return { days, next: year <= at ? { years, day: year } : { count: round, day: at } }
+}
+
 // Sunrise and sunset as hours. Without weather (or where the sun does not set) an ordinary spring day.
 const light = seen => seen?.rise != null && seen.set - seen.rise > 1 ? seen : { rise: 6.5, set: 20.5 }
 export function sky(hour, seen) {

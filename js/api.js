@@ -17,7 +17,7 @@ export async function signIn(email, password) {
   const { error } = await client.auth.signInWithPassword({ email, password })
   return error ? (error.code === 'invalid_credentials' ? 'in_wrong' : 'offline') : null
 }
-export async function signOut() { for (const url of urls.values()) url.then(URL.revokeObjectURL, () => {}); urls.clear(); await client.auth.signOut({ scope: 'local' }) }
+export async function signOut() { for (const url of urls.values()) url.then(URL.revokeObjectURL, () => {}); urls.clear(); try { localStorage.removeItem('zz-shown') } catch { /* no storage, nothing to forget */ } await client.auth.signOut({ scope: 'local' }) }
 
 export async function home() { const h = await call('zz_home'); me = h.me.id; return h }
 export const answer = (day, q, text) => call('zz_answer', { p_day: day, p_q: q, p_text: text })
@@ -32,6 +32,38 @@ export const deleteLetter = id => call('zz_delete_letter', { p_id: id })
 export const pushKey = () => call('zz_push_key')
 export const pushOn = ({ endpoint, keys }) => call('zz_push_on', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth })
 export const pushOff = endpoint => call('zz_push_off', { p_endpoint: endpoint })
+
+export const since = day => call('zz_since', { p_day: day })
+export const stars = () => call('zz_stars')
+export const plans = () => call('zz_plans')
+export const planAdd = text => call('zz_plan_add', { p_text: text })
+export const planDone = (id, done) => call('zz_plan_done', { p_id: id, p_done: done })
+export const planDelete = id => call('zz_plan_delete', { p_id: id })
+export const ask = (day, text) => call('zz_ask', { p_day: day, p_text: text })
+export const admin = () => call('zz_admin')
+// 'sent', or why not: 'ZZ003' (enough for today), 'not_configured', 'failed'
+export async function sendMail(mail) {
+  const { data, error } = await client.functions.invoke('zz-mail', { body: mail })
+  if (!error) return data.code
+  const code = (await error.context?.json?.().catch(() => null))?.code
+  return code ?? 'offline'
+}
+// The live room of the two: who is there, where a finger touches the sky, and "look, something is new". Nothing of it is stored.
+export function live({ here, touch, news }) {
+  let room = null, over = false, joined = false
+  const spot = m => { const p = m?.payload; touch(p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) } : null) }
+  const look = () => { if (joined) document.hidden ? room.untrack() : room.track({}) }
+  client.realtime.setAuth().then(() => {
+    if (over) return
+    room = client.channel('zz:us', { config: { private: true, broadcast: { self: false }, presence: { key: me } } })
+      .on('presence', { event: 'sync' }, () => here(Object.keys(room.presenceState()).some(k => k !== me)))
+      .on('broadcast', { event: 'touch' }, spot).on('broadcast', { event: 'news' }, () => news())
+      .subscribe(state => { joined = state === 'SUBSCRIBED'; if (joined) look(); else here(false) })
+  }).catch(() => {})
+  document.addEventListener('visibilitychange', look)
+  const say = (event, payload = {}) => { if (joined) room.send({ type: 'broadcast', event, payload }) }
+  return { touch: p => say('touch', p ?? {}), news: () => say('news'), stop() { over = true; joined = false; document.removeEventListener('visibilitychange', look); if (room) client.removeChannel(room) } }
+}
 
 export async function sendPhoto(day, blob, old) {
   const path = `${me}/${day}-${crypto.randomUUID()}.jpg`

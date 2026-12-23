@@ -1,2 +1,2 @@
-{ "name": "Zu zweit", "short_name": "Zu zweit", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f3f5fb", "theme_color": "#f3f5fb",
+{ "name": "Zu zweit", "short_name": "Zu zweit", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#0c1031", "theme_color": "#0c1031",
   "icons": [ { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

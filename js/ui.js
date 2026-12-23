@@ -7,10 +7,12 @@ export const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) 
 export const $ = (sel, root = document) => root.querySelector(sel)
 
 let timer
-export function toast(text) {
+// act: { text, run } adds a button, for example to undo.
+export function toast(text, act) {
   const el = $('#toast')
-  el.textContent = text; el.classList.add('on')
-  clearTimeout(timer); timer = setTimeout(() => el.classList.remove('on'), 3500)
+  el.replaceChildren(text)
+  if (act) { const b = document.createElement('button'); b.textContent = act.text; b.onclick = () => { el.classList.remove('on'); act.run() }; el.append(b) } el.classList.add('on')
+  clearTimeout(timer); timer = setTimeout(() => el.classList.remove('on'), act ? 6000 : 3500)
 }
 // Shows a sheet and answers with the value of the button that closed it, or '' when dismissed.
 export function sheet(content, ready) {
@@ -30,8 +32,11 @@ export const ask = (text, yes) => sheet(html`<p class="ask">${text}</p><div clas
 
 const icon = d => html`<svg viewBox="0 0 24 24" aria-hidden="true">${new Safe(d)}</svg>`
 export const icons = {
-  today: icon('<path d="M3 17c3-4 6-4 9 0s6 4 9 0"/><circle cx="12" cy="8" r="3.5"/>'),
-  letters: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>'),
-  diary: icon('<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/>'),
-  us: icon('<circle cx="8.5" cy="9" r="3.2"/><circle cx="16" cy="9" r="3.2"/><path d="M2.5 19c.6-3.4 3-5 6-5s4.700 1.200 5.500 3.500M14 14.300c3.800-.9 6.800 1 7.500 4.700"/>'),
+  today: icon('<circle cx="8.700" cy="12" r="5.200"/><circle cx="15.300" cy="12" r="5.200"/>'),
+  letters: icon('<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="m4 7.500 6.700 5a2.200 2.200 0 0 0 2.600 0l6.700-5"/>'),
+  diary: icon('<path d="m12 3.500 1.900 5.600 5.600 1.900-5.600 1.900L12 18.500l-1.900-5.600L4.500 11l5.600-1.900z"/><path d="M19 16.500v4M17 18.500h4"/>'),
+  us: icon('<path d="M12 19.500S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300c0 5.700-8 10.200-8 10.200z"/>'),
+  back: icon('<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>'), next: icon('<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>'),
+  check: icon('<path d="m5.500 12.500 4.200 4.200 8.800-9.400"/>'), close: icon('<path d="m7 7 10 10M17 7 7 17"/>'),
+  heart: icon('<path class="fill" d="M12 20S3.500 15.300 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15.300 12 20 12 20z"/>'),
 }
