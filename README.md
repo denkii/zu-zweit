@@ -22,7 +22,7 @@ Tests: `npm install && npm test`. The database rules are tested in a real Postgr
 - Weather and towns: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), rounded coordinates only.
 
 ## Going online
-1. Apply `supabase/migrations/` in order, deploy the function `zz-push` without JWT check (it has its own password) and `zz-mail` with JWT check (it needs `BREVO_API_KEY` and `MAIL_FROM`, or `RESEND_API_KEY` and `RESULT_FROM`).
+1. Apply `supabase/migrations/` in order, deploy the functions `zz-push` (it also has its own password) and `zz-mail`, both with JWT check (the publishable key passes it; `zz-mail` needs `BREVO_API_KEY` and `MAIL_FROM`, or `RESEND_API_KEY` and `RESULT_FROM`).
 2. In `zz.config` set `push_url`, `push_key` (publishable key) and `push_secret` (64 random hex characters); call the function once with the kind `setup` to make the sender key.
 3. Add both accounts to `zz.members` (seat 1 and 2); `admin = true` opens the admin area. There is no sign-up form.
 4. Fill in `js/config.js` and add the server's address (`https://` and `wss://`) to `connect-src` in `index.html`.
