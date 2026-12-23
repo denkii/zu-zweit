@@ -11,6 +11,9 @@ Tests: `npm install && npm test`. The database rules are tested in a real Postgr
 - All data lives in the database schema `zz`, which the Data API does not expose. The site only calls `public.zz_*`; each function checks that the caller is one of the two members. What the other wrote is held back by the database until both are in.
 - `js/questions.js`: only add at the end, never move or delete. The number is saved with the answers.
 - The sky and the glass drops are drawn by the graphics chip (`js/heaven.js`, WebGL 2, two passes). Without it the page shows a plain evening sky.
+- Moods live in `js/moods.js`; a new one also needs its name in the check on `zz.members` (a test compares both).
+- The look (`js/looks.js`, page "App gestalten") belongs to each person and is saved in the account. The other one only gets the seal, because it is on the letters. Every colour somebody picks gets letters that stay readable.
+- Northern lights, petals and the milky way are a second, bigger sky program that is only made when somebody chooses such a sky.
 - Movement: [GSAP](https://gsap.com) (its own free licence) and [Lenis](https://github.com/darkroomengineering/lenis) (MIT), both in `vendor/`. The sparks follow an idea from [React Bits](https://reactbits.dev), written anew. People who asked their device for less motion or less transparency get a calm, solid version.
 - Being there at the same time: a private Realtime channel that only the two members may join. Nothing of it is stored.
 - The admin area sees numbers, never hidden answers or sealed letters. The other one is told who the admin is.

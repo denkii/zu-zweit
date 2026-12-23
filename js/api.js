@@ -17,7 +17,7 @@ export async function signIn(email, password) {
   const { error } = await client.auth.signInWithPassword({ email, password })
   return error ? (error.code === 'invalid_credentials' ? 'in_wrong' : 'offline') : null
 }
-export async function signOut() { for (const url of urls.values()) url.then(URL.revokeObjectURL, () => {}); urls.clear(); try { localStorage.removeItem('zz-shown') } catch { /* no storage, nothing to forget */ } await client.auth.signOut({ scope: 'local' }) }
+export async function signOut() { for (const url of urls.values()) url.then(URL.revokeObjectURL, () => {}); urls.clear(); try { localStorage.removeItem('zz-shown'); localStorage.removeItem('zz-look') } catch { /* no storage, nothing to forget */ } await client.auth.signOut({ scope: 'local' }) }
 
 export async function home() { const h = await call('zz_home'); me = h.me.id; return h }
 export const answer = (day, q, text) => call('zz_answer', { p_day: day, p_q: q, p_text: text })

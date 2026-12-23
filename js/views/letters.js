@@ -1,17 +1,31 @@
 import { t, lang } from '../i18n.js'
 import { html, $, ask, sheet, toast, icons } from '../ui.js'
 import { ago, daysUntil, longDay, shortDay } from '../day.js'
-import { settle, gsap, calm, hold } from '../motion.js'
+import { settle, gsap, calm, hold, buzz } from '../motion.js'
 import { api } from '../backend.js'
+import { OPTIONS, clean } from '../looks.js'
+import { oneFace } from '../moods.js'
 
 const when = title => `${lang === 'de' ? 'Öffne, wenn' : 'Open when'} ${title}`
-const wax = html`<svg viewBox="0 0 64 64" aria-hidden="true"><path class="wax" d="M32 3c6-1 9 3 14 5s9 4 10 10 5 8 5 14-3 9-5 14-4 9-10 10-8 5-14 5-9-3-14-5-9-4-10-10-5-8-5-14 3-9 5-14 4-9 10-10 8-5 14-5z"/><circle class="dent" cx="32" cy="32" r="19"/><path class="heart" d="M32 43S21 37 21 29a6 6 0 0 1 11-3.200A6 6 0 0 1 43 29c0 8-11 14-11 14z"/></svg>`
+const SIGNS = {
+  heart: html`<path class="sign" d="M32 43S21 37 21 29a6 6 0 0 1 11-3.200A6 6 0 0 1 43 29c0 8-11 14-11 14z"/>`,
+  star: html`<path class="sign" d="m32 19 3.900 8.300 9.100 1.200-6.700 6.300 1.700 9L32 39.400l-8 4.400 1.700-9-6.700-6.300 9.100-1.200z"/>`,
+  moon: html`<path class="sign" d="M38.500 40.500A12 12 0 1 1 33 20a10 10 0 0 0 5.500 20.500z"/>`,
+  flower: html`${[0, 72, 144, 216, 288].map(a => html`<ellipse class="sign" cx="32" cy="24.500" rx="4.600" ry="6" transform="rotate(${a} 32 32)"/>`)}<circle class="dent" cx="32" cy="32" r="3.200"/>`,
+  paw: html`<path class="sign" d="M32 32c5 0 9 5 9 8.500 0 4-5 3-9 3s-9 1-9-3c0-3.500 4-8.500 9-8.500z"/><ellipse class="sign" cx="22" cy="30" rx="2.800" ry="3.800"/><ellipse class="sign" cx="28" cy="23.500" rx="2.900" ry="4"/><ellipse class="sign" cx="36" cy="23.500" rx="2.900" ry="4"/><ellipse class="sign" cx="42" cy="30" rx="2.800" ry="3.800"/>`,
+}
+// The seal of the one who wrote the letter: colour of the wax, and the sign pressed into it.
+export function sealOf(look, name) {
+  const { wax, sign } = clean(look), first = (name ?? '').trim()
+  return html`<svg class="wax-svg" style="--wax:${OPTIONS.wax[wax].hex}" viewBox="0 0 64 64" aria-hidden="true"><path class="wax" d="M32 3c6-1 9 3 14 5s9 4 10 10 5 8 5 14-3 9-5 14-4 9-10 10-8 5-14 5-9-3-14-5-9-4-10-10-5-8-5-14 3-9 5-14 4-9 10-10 8-5 14-5z"/><circle class="dent" cx="32" cy="32" r="19"/>${sign === 'initial' ? (first ? html`<text class="sign" x="32" y="41" text-anchor="middle">${oneFace(first).toUpperCase()}</text>` : SIGNS.heart) : SIGNS[sign]}</svg>`
+}
 
 export function letters(root, app) {
   let list = null, first = true
+  const sealFor = l => l.mine ? sealOf(app.look, app.home.me.name) : sealOf(app.home.partner?.seal, app.home.partner?.name)
   const early = l => l.not_before && daysUntil(l.not_before, app.home.today) > 0
   const row = l => html`<li><button class="envelope ${l.opened_at ? 'open' : ''} ${l.mine ? 'mine' : ''} ${!l.mine && early(l) ? 'early' : ''}" data-id="${l.id}">
-    <span class="flap" aria-hidden="true"></span>${l.opened_at ? '' : html`<span class="wax-spot">${wax}</span>`}<strong>${when(l.title)}</strong>
+    <span class="flap" aria-hidden="true"></span>${l.opened_at ? '' : html`<span class="wax-spot">${sealFor(l)}</span>`}<strong>${when(l.title)}</strong>
     <small>${l.opened_at ? t('letter_opened', { ago: ago(l.opened_at, lang) }) : early(l) ? t('letter_early', { date: longDay(l.not_before, lang) }) : t('letter_closed')}</small></button></li>`
   const show = () => {
     const got = list?.filter(l => !l.mine) ?? [], sent = list?.filter(l => l.mine) ?? []
@@ -30,7 +44,7 @@ export function letters(root, app) {
     const d = document.createElement('dialog')
     d.className = 'unseal'
     d.innerHTML = String(html`<div class="stage"><div class="env"><span class="inside"></span><span class="sheet-in"></span><span class="front"></span><span class="lid"></span>
-      <button class="seal" aria-label="${t('letter_seal')}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><span class="half a">${wax}</span><span class="half b">${wax}</span></button></div>
+      <button class="seal" aria-label="${t('letter_seal')}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><span class="half a">${sealFor(l)}</span><span class="half b">${sealFor(l)}</span></button></div>
       <h2>${when(l.title)}</h2><p class="hint">${t('letter_hold')}</p><button class="quiet" data-close>${t('cancel')}</button></div>`)
     let result = null, broken = false
     const seal = $('.seal', d), ring = $('.ring circle', d)
@@ -41,7 +55,7 @@ export function letters(root, app) {
       broken = true; seal.style.translate = ''
       try { result = await api.openLetter(l.id) } catch (e) { broken = false; press.again(); d.close(); return fail(e) }
       const r = seal.getBoundingClientRect()
-      d.append(app.sparkCanvas); app.sparks.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 40, colors: ['#ff8fa6', '#c8385a', '#ffd9c2'] }); navigator.vibrate?.(40)
+      d.append(app.sparkCanvas); app.sparks.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 40, colors: [OPTIONS.wax[clean(app.home.partner?.seal).wax].hex, '#ffd9c2', '#ffffff'] }); buzz(40)
       if (gsap && !calm()) await gsap.timeline()
         .to($('.ring', d), { opacity: 0, duration: .15 }, 0).to($('.half.a', d), { x: -46, y: 60, rotation: -48, opacity: 0, duration: .75, ease: 'power2.in' }, 0).to($('.half.b', d), { x: 50, y: 66, rotation: 40, opacity: 0, duration: .75, ease: 'power2.in' }, .04)
         .to($('.lid', d), { rotationX: 180, duration: .75, ease: 'power2.inOut' }, .3).set($('.lid', d), { zIndex: -1 }, .68).to($('.sheet-in', d), { y: '-72%', duration: .85, ease: 'expo.out' }, .95)

@@ -1,18 +1,27 @@
 // Movement, with GSAP. People who asked their phone for less motion get the end result at once.
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+let quiet = false, still = false
+export const calm = () => quiet || matchMedia('(prefers-reduced-motion: reduce)').matches
+// buzz: may the phone tremble a little. Both can be chosen on the page "App gestalten".
+export const buzz = pattern => { if (!still) navigator.vibrate?.(pattern) }
 export const gsap = globalThis.gsap
 gsap?.defaults({ ease: 'power3.out', duration: .6 }); gsap?.config({ nullTargetWarn: false })
-const lenis = globalThis.Lenis && !calm() ? new globalThis.Lenis({ autoRaf: true, lerp: .13, prevent: n => Boolean(n.closest?.('dialog, textarea')) }) : null
+let lenis = null
+export function moves({ calm: q, buzz: b }) {
+  quiet = q; still = !b
+  if (calm()) { lenis?.destroy(); lenis = null } else lenis ??= globalThis.Lenis ? new globalThis.Lenis({ autoRaf: true, lerp: .13, prevent: n => Boolean(n.closest?.('dialog, textarea')) }) : null
+}
 export const toTop = smooth => lenis ? lenis.scrollTo(0, { immediate: !smooth, force: true }) : scrollTo({ top: 0, behavior: smooth && !calm() ? 'smooth' : 'instant' })
 // Cards settle out of the depth, once, when a page opens.
 export function settle(els) {
   if (!gsap || calm() || !els.length) return
-  gsap.fromTo(els, { y: 34, scale: .965, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .75, stagger: .055, ease: 'expo.out', clearProps: 'transform,opacity' })
+  // Stops when the page was drawn again meanwhile. To measure an element that is gone, GSAP puts it back for a moment, and an old radio button would then take the mark from the new one.
+  const run = gsap.fromTo(els, { y: 34, scale: .965, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .75, stagger: .055, ease: 'expo.out', clearProps: 'transform,opacity', onUpdate: () => { if ([...els].some(e => !e.isConnected)) run.kill() } })
 }
 // The lens of the tab bar moves like a drop: it stretches on the way and lands soft.
 export function glide(lens, to, jump) {
   if (!lens || !to) return
   const x = to.offsetLeft, w = to.offsetWidth
+  gsap?.killTweensOf(lens) // a glide that still runs would pull it back to the old place
   if (!gsap || calm() || jump) return gsap ? gsap.set(lens, { x, width: w, scaleX: 1, scaleY: 1 }) : Object.assign(lens.style, { transform: `translateX(${x}px)`, width: `${w}px` })
   gsap.to(lens, { x, width: w, duration: .62, ease: 'back.out(1.5)', overwrite: 'auto' })
   gsap.fromTo(lens, { scaleX: 1.24, scaleY: .82 }, { scaleX: 1, scaleY: 1, duration: .8, ease: 'elastic.out(1, .5)' })

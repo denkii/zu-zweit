@@ -13,7 +13,7 @@ const S = empty ? {
   plans: [{ id: 'p1', text: 'Nordlichter sehen', mine: true, done_at: null }, { id: 'p2', text: 'Zusammen Ramen kochen', mine: false, done_at: null }, { id: 'p3', text: 'Eine Nacht im Zelt', mine: true, done_at: past(90000) }],
   got: [past(12), past(190)], sent: [past(300)],
   me: { id: 'me', name: 'Alex', admin: true, lang: 'de', mood: 'tired', mood_at: past(50), place: 'Zürich', lat: 47.4, lon: 8.5, zone },
-  partner: { name: 'Kim', lang: 'en', mood: 'happy', mood_at: past(20), place: 'Tokio', lat: 35.7, lon: 139.7, zone: 'Asia/Tokyo' },
+  partner: { name: 'Kim', lang: 'en', mood: 'hopeful', mood_note: 'Morgen kommt dein Paket an', mood_at: past(20), seal: { wax: 'violet', sign: 'moon' }, place: 'Tokio', lat: 35.7, lon: 139.7, zone: 'Asia/Tokyo' },
   days: {
     [today()]: { q: 0, theirs: 'Eine alte Frau hat mir im Zug ihre halbe Mandarine geschenkt. Einfach so!', photo: { theirs: 'demo:1' } },
     [shift(-1)]: { q: 10, mine: 'Zusammen aufwachen und erst um elf frühstücken.', theirs: 'Flohmarkt, dann Pizza auf dem Boden, weil wir immer noch keinen Tisch haben.', photo: { mine: 'demo:2', theirs: 'demo:3' } },
@@ -66,7 +66,7 @@ export async function photoUrl(path) {
   return c.toDataURL('image/jpeg')
 }
 export async function days(before) { await wait(80); return Object.keys(S.days).filter(d => !before || d < before).sort().reverse().map(entry).filter(e => e.q !== null || e.photo.mine || e.photo.theirs_in) }
-export async function saveMe(p) { Object.assign(S.me, p, 'mood' in p ? { mood_at: past(0) } : {}) }
+export async function saveMe({ note, face, ...p }) { Object.assign(S.me, copy(p), 'mood' in p ? { mood_at: past(0), mood_note: p.mood ? note ?? null : null, mood_face: p.mood === 'own' ? face : null } : {}) }
 export async function meet(day) { S.meet = day }
 export async function nudge() { if (S.sent[0] > past(1)) return false; S.sent.unshift(past(0)); return true }
 export async function letters() { await wait(80); return copy(S.letters.map(letter)) }

@@ -65,6 +65,7 @@ export function settings(root, app) {
         <form data-form="name"><label>${t('s_name')}<input name="name" maxlength="40" value="${me.name}" autocomplete="given-name"></label><button class="soft">${t('save')}</button></form>
         <div class="line"><p>${t('s_place')}<br><b>${me.place ?? t('no_place')}</b></p><button class="soft" data-do="place">${t('add_place')}</button></div>
         <fieldset><legend>${t('s_lang')}</legend>${[['de', 'Deutsch'], ['en', 'English']].map(([k, n]) => html`<label class="choice"><input type="radio" name="lang" value="${k}" ${lang === k ? 'checked' : ''}><span>${n}</span></label>`)}</fieldset></section>
+      <a class="card news design" href="#/style"><i></i><span><b>${t('y_title')}</b><small>${t('y_open')}</small></span>${icons.next}</a>
       <section class="card"><h2>${t('s_push')}</h2>
         <p>${push === 'on' ? t('s_push_is') : push === 'home' ? t('s_push_home') : push === 'no' ? t('s_push_no') : push === 'denied' ? t('s_push_denied') : ''}</p>
         ${push === 'off' ? html`<button class="main" data-do="push">${t('s_push_on')}</button>` : push === 'on' ? html`<button class="soft" data-do="nopush">${t('s_push_off')}</button>` : ''}</section>

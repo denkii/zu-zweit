@@ -10,6 +10,11 @@ export const dayNumber = day => Math.round((noon(day) - noon('2026-01-01')) / 86
 export function clock(zone, at = new Date()) {
   try { return new Intl.DateTimeFormat('de-CH', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at) } catch { return '' }
 }
+// [time, half of the day], for example ['20:15', ''] or ['8:15', 'PM'].
+export function timeText(zone, h12, at = new Date()) {
+  if (!h12) return [clock(zone, at), '']
+  try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at).map(x => [x.type, x.value])); return [`${p.hour}:${p.minute}`, p.dayPeriod] } catch { return ['', ''] }
+}
 export const hourIn = (zone, at = new Date()) => { const [h, m] = clock(zone, at).split(':').map(Number); return Number.isFinite(h) ? h + m / 60 : 12 }
 
 export function ago(iso, lang, now = new Date()) {

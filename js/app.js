@@ -2,10 +2,13 @@ import { api, isDemo } from './backend.js'
 import { t, lang, setLang } from './i18n.js'
 import { html, $, icons, toast } from './ui.js'
 import { hourIn, sky as look, sunAt, daysUntil, closeness } from './day.js'
-import { heaven, picture } from './heaven.js'
+import { heaven, picture, LOOKS } from './heaven.js'
 import { sparks } from './sparks.js'
 import { weather } from './weather.js'
-import { glide, toTop, calm, gsap } from './motion.js'
+import { glide, toTop, calm, gsap, moves } from './motion.js'
+import { PLAIN, OPTIONS, clean, slim, dress, rgb } from './looks.js'
+import { moodOf } from './moods.js'
+import { style } from './views/style.js'
 import { today } from './views/today.js'
 import { letters } from './views/letters.js'
 import { diary } from './views/diary.js'
@@ -13,19 +16,35 @@ import { settings } from './views/settings.js'
 import { admin } from './views/admin.js'
 import { login } from './views/login.js'
 
-const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings], admin: ['a_title', admin, 'us'] }
+const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings], admin: ['a_title', admin, 'us'], style: ['y_title', style, 'us'] }
 const main = $('#main'), nav = $('#nav')
-let view = null, signedIn = false, inside = false, last = ''
+let view = null, signedIn = false, inside = false, last = '', turn = 0, saving = 0
+// The look is also kept on the device, so the app opens in it before the server has answered.
+const kept = { get() { try { return JSON.parse(localStorage.getItem('zz-look')) } catch { return null } }, set(v) { if (!isDemo) try { localStorage.setItem('zz-look', JSON.stringify(v)) } catch { /* then it comes with the next answer */ } } }
 
 const app = {
   home: null, seen: [null, null], live: null, peer: false,
-  sky: heaven($('#sky')), sparkCanvas: $('#sparks'), sparks: sparks($('#sparks')),
-  get name() { return app.home?.partner?.name || t('partner') },
+  look: clean(PLAIN), sky: heaven($('#sky'), calm), sparkCanvas: $('#sparks'), sparks: sparks($('#sparks')),
+  get name() { return app.look.call || app.home?.partner?.name || t('partner') },
   days: () => daysUntil(app.home.meet, app.home.today),
   tell: () => app.live?.news(), // the other phone looks at once instead of in half a minute
   typing: () => Boolean(document.activeElement?.closest('#main input:not([type=radio]), #main textarea, dialog')) || Boolean($('dialog[open]')),
+  // Puts a look on. save: somebody just chose it, so send it to the server a moment later.
+  wear(look, save) {
+    app.look = clean(look); dress(app.look); moves(app.look); app.sparks.shape = app.look.spark; paint()
+    if (!save) return
+    turn++; kept.set(slim(app.look)); clearTimeout(saving); saving = setTimeout(app.keep, 700)
+  },
+  async keep() {
+    if (!saving) return
+    clearTimeout(saving)
+    const mine = turn
+    try { await api.saveMe({ style: slim(app.look) }); if (mine === turn) { saving = 0; app.tell() } } catch (e) { console.warn(e); if (app.home) saving = setTimeout(app.keep, 8000); else saving = 0 }
+  },
   async refresh() {
+    const mine = turn
     app.home = await api.home()
+    if (!saving && mine === turn && JSON.stringify(slim(app.home.me.style)) !== JSON.stringify(slim(app.look))) { kept.set(slim(app.home.me.style)); app.wear(app.home.me.style) }
     const now = JSON.stringify(app.home), changedLang = app.home.me.lang !== lang
     setLang(app.home.me.lang)
     if (now !== last) paint()
@@ -45,24 +64,27 @@ const app = {
 }
 // The sky of a person: the real hour and the real weather of their place.
 function skyOf(p, seen) {
+  const { sky, weather: shown } = app.look, side = p === app.home?.partner ? 1 : 0
+  if (sky !== 'real') return picture({ look: sky, x: side ? 80 : 24, y: side ? 16 : 12, moon: LOOKS[sky].night > .6, kind: LOOKS[sky].kind ?? 'clear' })
   const hour = hourIn(p?.zone ?? undefined), s = sunAt(hour, seen)
-  return picture({ look: look(hour, seen), x: s.x, y: s.y * .84, moon: s.moon, kind: seen?.kind ?? 'clear' })
+  return picture({ look: look(hour, seen), x: s.x, y: s.y * .84, moon: s.moon, kind: shown ? seen?.kind ?? 'clear' : 'clear' })
 }
+const tint = p => { const m = app.look.glow ? moodOf(p, lang) : null; return m ? [...rgb(m.light), 1] : [1, 1, 1, 0] }
 // The stars of today: every "thinking of you" hangs in the sky of the one who got it. They keep clear of the drops.
 const star = (side, i) => ({ id: `${side}${i}`, x: (side ? .54 : .04) + ((i * 29 + 11) % 43) / 100, y: i % 2 ? .77 + ((i * 7) % 11) / 100 : .06 + ((i * 5) % 12) / 100 })
 function paint() {
-  const h = app.home
-  if (!h) { app.sky.skies(skyOf({ zone: 'Europe/Zurich' }), skyOf({ zone: 'Asia/Tokyo' })); app.sky.gifts([]); app.sky.set({ join: .42, show: 1, low: .5, lampA: .8, lampB: .8, dim: 0, lift: 0 }); return }
+  const h = app.home, light = rgb(OPTIONS.lamp[app.look.lamp].hex)
+  if (!h) { app.sky.skies(skyOf({ zone: 'Europe/Zurich' }), skyOf({ zone: 'Asia/Tokyo' })); app.sky.gifts([]); app.sky.set({ light, tintA: [1, 1, 1, 0], tintB: [1, 1, 1, 0], join: .42, show: 1, low: .5, lampA: .8, lampB: .8, dim: 0, lift: 0 }); return }
   app.sky.skies(skyOf(h.me, app.seen[0]), skyOf(h.partner, app.seen[1]))
-  const own = inside && page() === ''
-  app.sky.set({ join: closeness(app.days()), show: own ? 1 : 0, low: own ? .5 : .8, lampA: 1, lampB: app.peer ? 1 : .06, ...own ? {} : { dim: .34, lift: 0 } })
+  const own = inside && ['', 'style'].includes(page())
+  app.sky.set({ light, tintA: tint(h.me), tintB: tint(h.partner), join: closeness(app.days()), show: own ? 1 : 0, low: own ? .5 : .8, lampA: 1, lampB: app.peer ? 1 : .06, ...own ? {} : { dim: .34, lift: 0 } })
   app.sky.gifts([...Array.from({ length: Math.min(12, h.thoughts.got) }, (_, i) => star(0, i)), ...Array.from({ length: Math.min(12, h.thoughts.sent) }, (_, i) => star(1, i))])
 }
 async function outside() {
   if (!app.home) return paint()
   const next = await Promise.all([weather(app.home.me), weather(app.home.partner)]), news = JSON.stringify(next) !== JSON.stringify(app.seen)
   app.seen = next; paint()
-  if (news && page() === '' && !app.typing()) view?.update?.()
+  if (news && ['', 'style'].includes(page()) && !app.typing()) view?.update?.()
 }
 const page = () => location.hash.replace(/^#\/?/, '')
 function menu(jump) {
@@ -87,7 +109,7 @@ function route() {
   if (last) app.refresh().catch(() => {})
 }
 function out(message) {
-  signedIn = waiting = inside = false; view?.leave?.(); view = null; app.home = null; last = ''; app.seen = [null, null]
+  signedIn = waiting = inside = false; view?.leave?.(); view = null; app.home = null; last = ''; app.seen = [null, null]; clearTimeout(saving); saving = 0; turn++; app.wear(PLAIN)
   app.live?.stop(); app.live = null; app.peer = false
   nav.hidden = true; paint()
   login(main, () => { signedIn = true; enter() }, message)
@@ -124,6 +146,7 @@ async function enter() {
   route(); meetLive(); outside().catch(() => {})
   if (gsap && !calm()) gsap.from(nav, { y: 90, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform' })
 }
+addEventListener('pagehide', () => app.keep())
 addEventListener('hashchange', () => { route(); if (inside) main.focus({ preventScroll: true }) })
 const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); outside().catch(() => {}) } }
 document.addEventListener('visibilitychange', again); addEventListener('online', again)
@@ -132,7 +155,7 @@ setInterval(() => view?.tick?.(), 5000); setInterval(() => { if (!document.hidde
 addEventListener('resize', () => { if (inside) menu(true) })
 document.addEventListener('gesturestart', e => e.preventDefault())
 
-setLang(lang); paint()
+setLang(lang); app.wear(kept.get())
 $('#demo').hidden = !isDemo
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 signedIn = await api.start(() => { if (signedIn) out() })
