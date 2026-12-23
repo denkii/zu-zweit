@@ -20,10 +20,16 @@ export function ago(iso, lang, now = new Date()) {
 }
 export const longDay = (day, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-CH' : 'en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(noon(day)))
 
-export const sky = hour => hour < 6 || hour >= 21 ? 'night' : hour < 9 ? 'dawn' : hour < 17 ? 'day' : 'dusk'
-// Where sun or moon stands in a sky, in percent: it rises on the left at 6 and sets on the right at 21.
-export function sunAt(hour) {
-  const moon = hour < 6 || hour >= 21
-  const part = moon ? ((hour + 3) % 24) / 9 : (hour - 6) / 15
-  return { moon, x: Math.round(14 + part * 72), y: Math.round(58 - Math.sin(part * Math.PI) * 42) }
+// Sunrise and sunset as hours. Without weather (or where the sun does not set) an ordinary spring day.
+const light = seen => seen?.rise != null && seen.set - seen.rise > 1 ? seen : { rise: 6.5, set: 20.5 }
+export function sky(hour, seen) {
+  const { rise, set } = light(seen)
+  return hour < rise - .6 || hour > set + .6 ? 'night' : hour < rise + 1.2 ? 'dawn' : hour > set - 1.2 ? 'dusk' : 'day'
+}
+// Where sun or moon stands in a sky, in percent: it rises on the left and sets on the right.
+export function sunAt(hour, seen) {
+  const { rise, set } = light(seen), moon = sky(hour, seen) === 'night', day = set - rise + 1.2
+  const part = moon ? ((hour - set - .6 + 24) % 24) / (24 - day) : (hour - rise + .6) / day
+  const p = Math.min(1, Math.max(0, part))
+  return { moon, x: Math.round(14 + p * 72), y: Math.round(58 - Math.sin(p * Math.PI) * 42) }
 }

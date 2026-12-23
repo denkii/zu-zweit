@@ -1,0 +1,174 @@
+@font-face { font-family: Onest; src: url(../fonts/onest-latin.woff2); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Onest; src: url(../fonts/onest-latin-ext.woff2); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0 }
+@font-face { font-family: Onest; src: url(../fonts/onest-cyrillic.woff2); font-weight: 100 900; font-display: swap; unicode-range: U+0400-045F, U+0490-0491, U+2116 }
+@font-face { font-family: Caveat; src: url(../fonts/caveat-latin.woff2); font-weight: 400 700; font-display: swap }
+@font-face { font-family: Caveat; src: url(../fonts/caveat-latin-ext.woff2); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0 }
+@font-face { font-family: Caveat; src: url(../fonts/caveat-cyrillic.woff2); font-weight: 400 700; font-display: swap; unicode-range: U+0400-045F, U+0490-0491, U+2116 }
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f5fb, #12152b);
+  --raised: light-dark(#fff, #1f2447);
+  --ink: light-dark(#1f2440, #eceefb);
+  --soft-ink: light-dark(#565c80, #a9afd3);
+  --line: light-dark(#d5daec, #343a66);
+  --tint: light-dark(#e3e8f6, #282e58);
+  --heart: #c8385a;
+  --heart-ink: light-dark(#b32c4d, #ff94a8);
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100% }
+body { background: var(--page); color: var(--ink); font: 400 1.0625rem/1.5 Onest, system-ui, sans-serif; min-height: 100dvh; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere }
+main { max-width: 34rem; margin: 0 auto; outline: 0 }
+h1 { font-size: 1.9rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
+h2 { font-size: 1.05rem; font-weight: 600 }
+h3 { font-size: 1.45rem; font-weight: 600; line-height: 1.25; letter-spacing: -.012em; text-wrap: balance }
+button, input, textarea { font: inherit; color: inherit }
+button, .pick { cursor: pointer; border: 0; background: none; touch-action: manipulation }
+:focus-visible { outline: 3px solid var(--heart-ink); outline-offset: 2px }
+main:focus-visible { outline: 0 }
+.sr, input[type=file] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.pick:focus-within { outline: 3px solid var(--heart-ink); outline-offset: 2px }
+.hint { color: var(--soft-ink); font-size: .95rem }
+.hint.turn { color: var(--heart-ink); font-weight: 500 }
+
+.main, .soft, .quiet { display: inline-block; min-height: 2.9rem; padding: .7rem 1.25rem; border-radius: 1.5rem; font-weight: 600; line-height: 1.4; text-align: center }
+.main { background: var(--heart); color: #fff }
+.soft { background: var(--tint) }
+.quiet { color: var(--soft-ink) }
+.main:active, .soft:active, .envelope:active { transform: scale(.98) }
+button:disabled { opacity: .55 }
+.link { color: var(--soft-ink); padding: .55rem 0; font-size: .95rem; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: var(--line) }
+
+#demo { background: var(--tint); font-size: .85rem; text-align: center; padding: .35rem 1rem; padding-top: calc(.35rem + env(safe-area-inset-top)) }
+#toast { position: fixed; z-index: 9; left: 50%; bottom: calc(5.6rem + env(safe-area-inset-bottom)); translate: -50% 1rem; width: max-content; max-width: min(90vw, 26rem); padding: .7rem 1.1rem; border-radius: 1rem; background: var(--ink); color: var(--page); font-size: .95rem; opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s }
+#toast.on { opacity: 1; translate: -50% 0 }
+
+#nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--page); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom) }
+#nav a { position: relative; flex: 1; max-width: 8rem; padding: .55rem .25rem .5rem; display: grid; justify-items: center; gap: .1rem; font-size: .8rem; font-weight: 500; color: var(--soft-ink); text-decoration: none }
+#nav a[aria-current] { color: var(--heart-ink) }
+#nav svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+#nav i { position: absolute; top: .35rem; left: calc(50% + .5rem); min-width: 1.15rem; padding: 0 .3rem; border-radius: 1rem; background: var(--heart); color: #fff; font: 600 .72rem/1.15rem Onest, sans-serif; text-align: center }
+
+/* the two skies */
+.skies { position: relative; display: flex; gap: var(--gap); height: 13.5rem; overflow: hidden }
+.half { position: relative; flex: 1; overflow: hidden }
+.half > * { position: absolute }
+.sky-night { background: linear-gradient(#171c47, #474d97) }
+.sky-dawn { background: linear-gradient(#8fb1e6, #fbd0b0) }
+.sky-day { background: linear-gradient(#69aeee, #d6ecfc) }
+.sky-dusk { background: linear-gradient(#4f4595, #f19581) }
+:is(.is-rain, .is-storm, .is-fog, .is-snow, .is-cloud)::before { content: ''; position: absolute; inset: 0; background: #56608a; opacity: .28 }
+.is-storm::before { opacity: .5 }
+.sun, .moon { width: 2.9rem; height: 2.9rem; border-radius: 50%; translate: -50% -50% }
+.sun { background: #ffd166; box-shadow: 0 0 0 .7rem #ffd16633, 0 0 0 1.500rem #ffd1661f }
+.moon { background: radial-gradient(circle at 68% 34%, transparent 1.15rem, #f6f0d6 1.2rem) }
+.air { inset: 0; width: 100%; height: 100% }
+.clouds { fill: #fff; opacity: .8 }
+.sky-night .clouds, .sky-dusk .clouds { fill: #aab0d8; opacity: .65 }
+.rain path, .fog path { fill: none; stroke: #eaf3ff; stroke-width: 1.2; stroke-linecap: round; opacity: .85 }
+.fog path { stroke-width: 4; opacity: .45 }
+.snow circle { fill: #fff }
+.star { width: .95rem; height: .95rem; fill: #fff3b8; filter: drop-shadow(0 0 4px #fff3b8) }
+.sky-day .star, .sky-dawn .star { fill: #fff; filter: drop-shadow(0 0 3px #c8385a) }
+.hill { left: -1px; bottom: -1px; width: calc(100% + 2px); height: 3.6rem; fill: var(--page) }
+.house { bottom: 1.6rem; width: 2.1rem; height: 2.1rem }
+.left .house { left: 56% }
+.right .house { right: 56% }
+.wall { fill: var(--soft-ink) }
+.window { fill: #ffd166 }
+.sky-day .window { fill: #dcebfa }
+.flying { position: absolute; z-index: 3; left: 0; top: 0; width: 1.5rem; height: 1.5rem; background: #fff3b8; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%) }
+
+.today { text-align: center }
+.today > section:not(.skies, .people) { padding: 0 1.25rem }
+.people { display: flex; padding: 0 .5rem }
+.person { flex: 1; min-width: 0; padding: 0 .5rem }
+.who { font-weight: 600 }
+.time { font-size: 2.35rem; font-weight: 300; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.where { color: var(--soft-ink); font-size: .95rem }
+.where b { color: var(--ink); font-weight: 600 }
+.where .link { padding: 0 }
+.mood { display: inline-block; margin-top: .4rem; font-size: .95rem; padding: .35rem .8rem; border-radius: 1rem }
+button.mood { background: var(--tint) }
+.meet { margin-top: 2.2rem }
+.meet h1 { font-size: 2.5rem }
+.think { margin-top: .9rem; display: grid; gap: .6rem; justify-items: center }
+.big { width: 100%; max-width: 21rem; padding: 1rem; border-radius: 2rem; font-size: 1.15rem }
+.news { display: block; margin: 1.5rem 1.25rem 0; padding: .9rem; border-radius: .4rem; border: 1.5px dashed var(--heart-ink); color: var(--heart-ink); font-weight: 600; text-decoration: none }
+.today h2 { margin: 3rem 0 .5rem; color: var(--soft-ink) }
+
+.question { display: grid; gap: .7rem; justify-items: stretch }
+.question .link { justify-self: center; padding: .1rem 0 }
+.question textarea { text-align: left }
+.question .main { justify-self: center }
+.says { max-width: 88%; text-align: left }
+.says blockquote { padding: .75rem 1rem; border-radius: 1.1rem; background: var(--raised); white-space: pre-wrap }
+.says figcaption { font-size: .85rem; color: var(--soft-ink); padding: .2rem 1rem 0 }
+.says.mine { justify-self: start }
+.says.mine blockquote { border-bottom-left-radius: .2rem }
+.says.theirs { justify-self: end; text-align: right }
+.says.theirs blockquote { background: var(--tint); border-bottom-right-radius: .2rem; text-align: left }
+
+.photos { display: grid; gap: .7rem; justify-items: center }
+.pair { width: 100%; display: flex; gap: .5rem }
+.frame { flex: 1; min-width: 0; aspect-ratio: 4/5; padding: 0; border-radius: .5rem; overflow: hidden; background: var(--tint) }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block }
+.frame img:not([src]) { visibility: hidden }
+.blank { background: none; border: 1.5px dashed var(--line) }
+.covered { border: 0; background: linear-gradient(160deg, #f19581, #4f4595) }
+
+.letters, .diary, .us, .wait { padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem 0 }
+.head { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; margin-bottom: 1.5rem }
+.mail { list-style: none; padding: 0; margin: .6rem 0 2rem; display: grid; gap: .8rem }
+.envelope { position: relative; width: 100%; min-height: 8rem; padding: 4.1rem 1rem .9rem; display: grid; gap: .1rem; align-content: end; text-align: left; border-radius: .4rem; background: var(--raised); overflow: hidden }
+.envelope strong { font: 600 1.55rem/1.1 Caveat, cursive }
+.envelope small { color: var(--soft-ink); font-size: .9rem }
+.flap { position: absolute; inset: 0 0 auto; height: 3.1rem; background: var(--tint); clip-path: polygon(0 0, 100% 0, 50% 100%) }
+.envelope:not(.open)::after { content: ''; position: absolute; top: 2.3rem; left: 50%; translate: -50%; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--heart) }
+.envelope.open .flap { clip-path: polygon(0 100%, 100% 100%, 50% 0); opacity: .6 }
+.hand { font-family: Caveat, cursive; font-size: 1.5rem; line-height: 1.3; white-space: pre-wrap }
+.paper h2 { color: var(--soft-ink); margin-bottom: .8rem }
+
+.day { padding-bottom: 2.6rem; display: grid; gap: 1rem }
+.day h2 { color: var(--soft-ink) }
+.day .question .link, .day .question .main { justify-self: start }
+.day h3 { font-size: 1.25rem }
+.day .photos { justify-items: start }
+
+.set { padding: 0 0 2.2rem; display: grid; gap: .8rem; justify-items: start }
+.set form { display: flex; gap: .6rem; align-items: end; width: 100% }
+.set form label { flex: 1 }
+fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem }
+legend, label { font-size: .95rem; color: var(--soft-ink) }
+legend { margin-bottom: .3rem; padding: 0 }
+.set .quiet { padding-left: 0 }
+.choice { display: flex; gap: .5rem; align-items: center; min-height: 2.6rem; color: var(--ink); font-size: 1.0625rem }
+.choice input { accent-color: var(--heart); width: 1.25rem; height: 1.25rem }
+input:not([type=radio], [type=file]), textarea { display: block; width: 100%; margin-top: .25rem; padding: .7rem .9rem; min-height: 2.9rem; border: 1.5px solid var(--line); border-radius: .7rem; background: var(--raised); color: var(--ink); font-size: 1.0625rem; appearance: none }
+textarea { resize: vertical }
+textarea.hand { font-size: 1.5rem }
+::placeholder { color: var(--soft-ink); opacity: 1 }
+
+.login { padding: 1rem 1.25rem; display: grid; gap: 1rem; text-align: center }
+.login label { text-align: left }
+.login .big { justify-self: center }
+
+dialog { width: min(100%, 34rem); max-width: 100%; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 1.4rem 1.4rem 0 0; padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: var(--page); color: var(--ink) }
+dialog::backdrop { background: #0a0d2299 }
+dialog form { display: grid; gap: 1rem }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem }
+.row .main:only-child { margin-left: auto }
+.ask { font-size: 1.15rem }
+.moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: .5rem }
+.moods button { padding: .6rem .25rem; border-radius: .9rem; font-size: .95rem }
+.moods button[aria-pressed=true] { background: var(--tint) }
+.moods span { display: block; font-size: 1.9rem; line-height: 1.25 }
+.found { display: grid }
+.found button { padding: .7rem 0; text-align: left; border-bottom: 1px solid var(--line) }
+.found small { display: block; color: var(--soft-ink) }
+.zoom { width: auto; margin: auto; padding: 0; background: none; text-align: center }
+.zoom img { display: block; max-width: 96vw; max-height: 82dvh; border-radius: .5rem; margin-bottom: .75rem }
+@media (min-width: 40rem) { dialog { margin: auto; border-radius: 1.4rem } .skies { border-radius: 0 0 1.4rem 1.4rem } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

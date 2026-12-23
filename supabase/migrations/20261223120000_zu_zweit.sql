@@ -30,7 +30,7 @@ create table zz.answers (
 );
 create table zz.photos (
   day date not null references zz.days (day), user_id uuid not null references zz.members (user_id),
-  path text not null unique, note text not null default '' check (length(note) <= 200), at timestamptz not null default now(), primary key (day, user_id)
+  path text not null unique, at timestamptz not null default now(), primary key (day, user_id)
 );
 create table zz.letters (
   id uuid primary key default gen_random_uuid(),
@@ -88,8 +88,8 @@ end $$;
 create function zz.entry(p_day date) returns jsonb language sql stable security definer set search_path = '' as $$
   with who as (select zz.me() as me),
   a as (select max(x.text) filter (where x.user_id = w.me) as mine, max(x.text) filter (where x.user_id <> w.me) as theirs from who w left join zz.answers x on x.day = p_day),
-  p as (select (jsonb_agg(jsonb_build_object('path', x.path, 'note', x.note)) filter (where x.user_id = w.me)) -> 0 as mine,
-               (jsonb_agg(jsonb_build_object('path', x.path, 'note', x.note)) filter (where x.user_id <> w.me)) -> 0 as theirs from who w left join zz.photos x on x.day = p_day)
+  p as (select max(x.path) filter (where x.user_id = w.me) as mine,
+               max(x.path) filter (where x.user_id <> w.me) as theirs from who w left join zz.photos x on x.day = p_day)
   select jsonb_build_object('day', p_day, 'q', (select d.q from zz.days d where d.day = p_day),
     'answer', jsonb_build_object('mine', a.mine, 'theirs_in', a.theirs is not null, 'theirs', case when a.mine is not null then a.theirs end),
     'photo', jsonb_build_object('mine', p.mine, 'theirs_in', p.theirs is not null, 'theirs', case when p.mine is not null then p.theirs end))
@@ -116,7 +116,7 @@ begin
   return zz.entry(p_day);
 end $$;
 
-create function zz.photo(p_day date, p_path text, p_note text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+create function zz.photo(p_day date, p_path text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare me uuid := zz.me(); n integer; had boolean;
 begin
   if p_path is null or split_part(p_path, '/', 1) <> me::text or not exists (select 1 from storage.objects o where o.bucket_id = 'zz-photos' and o.name = p_path) then
@@ -124,7 +124,7 @@ begin
   perform zz.take_day(p_day);
   select count(*), coalesce(bool_or(p.user_id = me), false) into n, had from zz.photos p where p.day = p_day;
   if n = 2 then raise exception 'Both are in.' using errcode = 'ZZ001'; end if;
-  insert into zz.photos as p (day, user_id, path, note) values (p_day, me, p_path, btrim(coalesce(p_note, ''))) on conflict (day, user_id) do update set path = excluded.path, note = excluded.note, at = now();
+  insert into zz.photos as p (day, user_id, path) values (p_day, me, p_path) on conflict (day, user_id) do update set path = excluded.path, at = now();
   if not had then perform zz.tell(case when n = 1 then 'photo_open' else 'photo_waiting' end); end if;
   return zz.entry(p_day);
 end $$;
@@ -259,7 +259,7 @@ create policy "zz: remove own unused photos" on storage.objects for delete to au
 create function public.zz_home() returns jsonb language sql stable security invoker set search_path = '' as $$ select zz.home() $$;
 create function public.zz_days(p_before date) returns jsonb language sql stable security invoker set search_path = '' as $$ select zz.days_list(p_before) $$;
 create function public.zz_answer(p_day date, p_q integer, p_text text) returns jsonb language sql volatile security invoker set search_path = '' as $$ select zz.answer(p_day, p_q, p_text) $$;
-create function public.zz_photo(p_day date, p_path text, p_note text) returns jsonb language sql volatile security invoker set search_path = '' as $$ select zz.photo(p_day, p_path, p_note) $$;
+create function public.zz_photo(p_day date, p_path text) returns jsonb language sql volatile security invoker set search_path = '' as $$ select zz.photo(p_day, p_path) $$;
 create function public.zz_save_me(p jsonb) returns void language sql volatile security invoker set search_path = '' as $$ select zz.save_me(p) $$;
 create function public.zz_meet(p_day date) returns void language sql volatile security invoker set search_path = '' as $$ select zz.set_meet(p_day) $$;
 create function public.zz_nudge() returns boolean language sql volatile security invoker set search_path = '' as $$ select zz.nudge() $$;
@@ -278,7 +278,7 @@ create function public.zz_push_gone(p_secret text, p_endpoint text) returns void
 revoke all on all functions in schema zz from public, anon, authenticated, service_role;
 revoke all on all tables in schema zz from public, anon, authenticated, service_role;
 grant usage on schema zz to authenticated, service_role;
-grant execute on function zz.is_member(), zz.may_see(text), zz.unused(text), zz.home(), zz.days_list(date), zz.answer(date, integer, text), zz.photo(date, text, text), zz.save_me(jsonb), zz.set_meet(date), zz.nudge(),
+grant execute on function zz.is_member(), zz.may_see(text), zz.unused(text), zz.home(), zz.days_list(date), zz.answer(date, integer, text), zz.photo(date, text), zz.save_me(jsonb), zz.set_meet(date), zz.nudge(),
   zz.letters_list(), zz.write_letter(text, text, date), zz.open_letter(uuid), zz.delete_letter(uuid), zz.push_on(text, text, text), zz.push_off(text), zz.push_key() to authenticated;
 grant execute on function zz.push_job(text, uuid), zz.push_vapid(text, jsonb), zz.push_gone(text, text) to service_role;
 do $$ declare f regprocedure; begin

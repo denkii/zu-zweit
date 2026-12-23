@@ -36,10 +36,13 @@ test('ago is short and in the right language', () => {
   assert.equal(ago('2026-12-23T09:00:00Z', 'en', now), '3 hours ago')
   assert.equal(ago('2026-12-23T12:00:20Z', 'en', now), 'just now')
 })
-test('sky and sun follow the hour', () => {
-  assert.deepEqual([3, 7, 12, 18, 22].map(sky), ['night', 'dawn', 'day', 'dusk', 'night'])
-  assert.ok(sunAt(12).y < sunAt(7).y)
-  assert.equal(sunAt(23).moon, true)
+test('sky and sun follow the real sunrise and sunset', () => {
+  assert.deepEqual([3, 7, 12, 20, 22].map(h => sky(h)), ['night', 'dawn', 'day', 'dusk', 'night'])
+  const winter = { rise: 8.2, set: 16.6 }
+  assert.deepEqual([7, 9, 12, 16, 19].map(h => sky(h, winter)), ['night', 'dawn', 'day', 'dusk', 'night'])
+  assert.ok(sunAt(12, winter).y < sunAt(9, winter).y)
+  assert.deepEqual([4, 12, 19, 23.9].map(h => sunAt(h, winter).moon), [true, false, true, true])
+  for (let h = 0; h < 24; h += .25) for (const s of [undefined, winter, { rise: 3.1, set: 23.2 }, { rise: 0, set: 0 }]) { const p = sunAt(h, s); assert.ok(p.x >= 10 && p.x <= 90 && p.y >= 10 && p.y <= 62, `${h} ${JSON.stringify([s, p])}`) }
 })
 test('both languages have the same texts and gaps', () => {
   assert.deepEqual(Object.keys(TEXTS.de).sort(), Object.keys(TEXTS.en).sort())
