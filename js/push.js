@@ -3,12 +3,13 @@ import { api } from './backend.js'
 const nav = globalThis.navigator
 const isApple = () => /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)
 const installed = () => matchMedia('(display-mode: standalone)').matches || nav.standalone === true
+export const needsHome = () => isApple() && !installed()
 const can = () => 'serviceWorker' in nav && 'PushManager' in globalThis && 'Notification' in globalThis
 const current = async () => (await (await nav.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null
 
 // 'on', 'off', 'home' (put it on the Home Screen first), 'denied' or 'no'
 export async function pushState() {
-  if (isApple() && !installed()) return 'home'
+  if (needsHome()) return 'home'
   if (!can()) return 'no'
   if (Notification.permission === 'denied') return 'denied'
   return await current() ? 'on' : 'off'

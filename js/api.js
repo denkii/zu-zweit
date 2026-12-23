@@ -1,16 +1,17 @@
 // Everything the site asks the server. js/demo.js offers the same functions without a server.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
 let client, me = null
-const fail = error => { throw Object.assign(new Error(error.message), { code: /^[A-Z0-9]{5}$/.test(error.code ?? '') ? error.code : 'offline' }) }
+// 42501 only counts as "a stranger" when our own function says so; the server also uses it while a sign-in is being renewed.
+const known = e => /^[A-Z0-9]{5}$/.test(e.code ?? '') && (e.code !== '42501' || e.message === 'Not a member.')
+const fail = error => { throw Object.assign(new Error(error.message), { code: known(error) ? error.code : 'offline' }) }
 const call = async (fn, args) => { const { data, error } = await client.rpc(fn, args); if (error) fail(error); return data }
 const box = () => client.storage.from('zz-photos')
 
-// true when somebody is signed in
+// true when somebody is signed in on this device. Only looks at what is saved here: without network nobody is signed out.
 export async function start(onOut) {
   client = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'zu-zweit' } }) // own key: the learning app has the same web address
   client.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') onOut() })
-  const { data } = await client.auth.getSession()
-  return Boolean(data?.session)
+  try { return localStorage.getItem('zu-zweit') !== null } catch { return false }
 }
 export async function signIn(email, password) {
   const { error } = await client.auth.signInWithPassword({ email, password })

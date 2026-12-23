@@ -153,6 +153,8 @@ textarea.hand { font-size: 1.5rem }
 
 .login { padding: 1rem 1.25rem; display: grid; gap: 1rem; text-align: center }
 .login label { text-align: left }
+.tip { padding: .8rem 1rem; border-radius: 1rem; background: var(--tint); font-size: .95rem; text-align: left }
+.wait { min-height: 60dvh; display: grid; gap: 1rem; place-content: center; justify-items: center; text-align: center }
 .login .big { justify-self: center }
 
 dialog { width: min(100%, 34rem); max-width: 100%; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 1.4rem 1.4rem 0 0; padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: var(--page); color: var(--ink) }

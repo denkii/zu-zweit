@@ -9,7 +9,7 @@ import { login } from './views/login.js'
 
 const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings] }
 const main = $('#main'), nav = $('#nav')
-let view = null, inside = false, last = ''
+let view = null, signedIn = false, inside = false, last = ''
 
 const app = {
   home: null,
@@ -50,28 +50,41 @@ function route() {
   if (last) app.refresh().catch(() => {})
 }
 function out(message) {
-  inside = false; view = null; app.home = null; last = ''
+  signedIn = waiting = inside = false; view = null; app.home = null; last = ''
   nav.hidden = true
-  login(main, enter, message)
+  login(main, () => { signedIn = true; enter() }, message)
+}
+const soon = ms => new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('slow'), { code: 'offline' })), ms))
+let trying = false, waiting = false
+function hold(text, button) {
+  main.innerHTML = String(html`<div class="page wait"><p>${text}</p>${button ? html`<button class="main">${t('retry')}</button>` : ''}</div>`)
+  if (button) $('button', main).onclick = () => { hold(t('loading')); enter() }
 }
 async function enter() {
-  try { app.home = await api.home() } catch (e) {
-    if (e.code === '42501') { await api.signOut().catch(() => {}); return out(t('in_not')) }
-    main.innerHTML = String(html`<div class="page wait"><p>${t('offline')}</p><button class="main">${t('retry')}</button></div>`)
-    $('button', main).onclick = enter
+  if (trying) return
+  trying = true
+  if (!waiting) hold(t('loading'))
+  try { app.home = await Promise.race([api.home(), soon(6000)]) } catch (e) {
+    trying = false
+    if (e.code === '42501') { waiting = false; await api.signOut().catch(() => {}); return out(t('in_not')) }
+    if (!signedIn) return
+    waiting = true; hold(t('waiting'), true)
     return
   }
+  trying = waiting = false
   setLang(app.home.me.lang); last = JSON.stringify(app.home)
   inside = true; nav.hidden = false
+  navigator.storage?.persist?.().catch(() => {}) // asks the browser not to clear the saved sign-in
   route()
 }
 addEventListener('hashchange', () => { route(); main.focus({ preventScroll: true }) })
-const again = () => { if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); view?.look?.() } }
+const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); view?.look?.() } }
 document.addEventListener('visibilitychange', again); addEventListener('online', again)
-setInterval(again, 30000)
+setInterval(again, 30000); setInterval(() => { if (waiting) again() }, 5000)
 setInterval(() => view?.tick?.(), 5000)
 
 setLang(lang)
 $('#demo').hidden = !isDemo
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
-if (await api.start(() => { if (inside) out() })) enter(); else out()
+signedIn = await api.start(() => { if (signedIn) out() })
+if (signedIn) enter(); else out()
