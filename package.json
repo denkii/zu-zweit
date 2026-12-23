@@ -1,0 +1,17 @@
+{
+  "name": "zu-zweit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-timeout=30000 tests/*.test.js",
+    "vendor": "node scripts/vendor.js",
+    "start": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@fontsource-variable/caveat": "5.3.1",
+    "@fontsource-variable/onest": "5.3.2",
+    "@supabase/supabase-js": "2.120.1"
+  }
+}
