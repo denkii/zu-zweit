@@ -7,7 +7,7 @@ const box = () => client.storage.from('zz-photos')
 
 // true when somebody is signed in
 export async function start(onOut) {
-  client = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  client = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'zu-zweit' } }) // own key: the learning app has the same web address
   client.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') onOut() })
   const { data } = await client.auth.getSession()
   return Boolean(data?.session)
