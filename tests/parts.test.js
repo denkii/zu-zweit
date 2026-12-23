@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as api from '../js/api.js'
 import * as demo from '../js/demo.js'
 import { KINDS, message } from '../supabase/functions/zz-push/texts.ts'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { esc, html } from '../js/ui.js'
 import { kindOf, place, hours } from '../js/weather.js'
 
@@ -16,7 +16,7 @@ test('the trial version hides like the database', async () => {
   await assert.rejects(demo.openLetter('l2'), { code: 'ZZ002' })
 })
 test('every message the database sends has a text in both languages', () => {
-  const sql = readFileSync('supabase/migrations/20261223120000_zu_zweit.sql', 'utf8')
+  const sql = readdirSync('supabase/migrations').map(f => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n')
   const kinds = [...sql.matchAll(/zz\.tell\(([^;]*)\);/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]))
   assert.deepEqual([...new Set(kinds)].sort(), Object.keys(KINDS).sort())
   assert.equal(message('thought', 'de', 'A$&').body, 'A$& denkt gerade an dich.')

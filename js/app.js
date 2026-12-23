@@ -13,17 +13,19 @@ import { today } from './views/today.js'
 import { letters } from './views/letters.js'
 import { diary } from './views/diary.js'
 import { settings } from './views/settings.js'
+import { dates } from './views/dates.js'
+import { GAMES } from './dates.js'
 import { admin } from './views/admin.js'
 import { login } from './views/login.js'
 
-const pages = { '': ['today', today], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings], admin: ['a_title', admin, 'us'], style: ['y_title', style, 'us'] }
+const pages = { '': ['today', today], dates: ['dates', dates], letters: ['letters', letters], diary: ['diary', diary], us: ['us', settings], admin: ['a_title', admin, 'us'], style: ['y_title', style, 'us'] }
 const main = $('#main'), nav = $('#nav')
 let view = null, signedIn = false, inside = false, last = '', turn = 0, saving = 0
 // The look is also kept on the device, so the app opens in it before the server has answered.
 const kept = { get() { try { return JSON.parse(localStorage.getItem('zz-look')) } catch { return null } }, set(v) { if (!isDemo) try { localStorage.setItem('zz-look', JSON.stringify(v)) } catch { /* then it comes with the next answer */ } } }
 
 const app = {
-  home: null, seen: [null, null], live: null, peer: false,
+  home: null, seen: [null, null], live: null, peer: false, where: '', last: null, left: 0, showSeen: null,
   look: clean(PLAIN), sky: heaven($('#sky'), calm), sparkCanvas: $('#sparks'), sparks: sparks($('#sparks')),
   get name() { return app.look.call || app.home?.partner?.name || t('partner') },
   days: () => daysUntil(app.home.meet, app.home.today),
@@ -86,7 +88,7 @@ async function outside() {
   app.seen = next; paint()
   if (news && ['', 'style'].includes(page()) && !app.typing()) view?.update?.()
 }
-const page = () => location.hash.replace(/^#\/?/, '')
+const whole = () => location.hash.replace(/^#\/?/, ''), page = () => whole().split('/')[0], sub = () => whole().split('/')[1]
 function menu(jump) {
   $('#demo').textContent = t('demo')
   const here = pages[page()]?.[2] ?? (pages[page()] ? page() : '')
@@ -105,21 +107,45 @@ function route() {
   root.className = `page ${pages[page()] ? page() || 'today' : 'today'}`
   main.replaceChildren(root)
   document.title = `${t(key)} | Zu zweit`
-  toTop(); menu(); paint(); view = make(root, app)
+  toTop(); menu(); paint(); view = make(root, app, sub()); tellWhere()
   if (last) app.refresh().catch(() => {})
 }
 function out(message) {
   signedIn = waiting = inside = false; view?.leave?.(); view = null; app.home = null; last = ''; app.seen = [null, null]; clearTimeout(saving); saving = 0; turn++; app.wear(PLAIN)
-  app.live?.stop(); app.live = null; app.peer = false
+  app.live?.stop(); app.live = null; app.peer = false; app.where = ''; app.last = null; app.showSeen = null; near = false
   nav.hidden = true; paint()
   login(main, () => { signedIn = true; enter() }, message)
 }
+// "I am here", every half minute while the app is in front. The answer says when the other one was last here.
+async function ping(show) {
+  if (!inside || document.hidden && show === undefined) return
+  const r = await api.here(show); if (!inside) return
+  app.last = r.seen; app.showSeen = r.show; tellWhere(); view?.there?.()
+}
+app.setSeen = async show => { await ping(show); app.tell() }
+// Whoever hides it is only seen, and only sees the other one, inside a game. Until the server has answered nothing is shown.
+let near = false
+const inGame = () => page() === 'dates' && Object.hasOwn(GAMES, sub() ?? '')
+const tellWhere = () => { app.live?.at(inGame() ? whole() : '', app.showSeen === true); meet() }
+function meet() {
+  const on = near && (app.showSeen === true || inGame())
+  if (on === app.peer) return
+  app.peer = on; paint(); view?.there?.()
+  if (on && page() === '' && scrollY < 80 && !calm()) { const p = app.sky.place(); app.sparks.burst(innerWidth / 2 + p.house, p.low - 24, { count: 12, speed: 70, colors: ['#ffd08a', '#fff3d6'] }) }
+}
+const invite = k => toast(t('g_invite', { name: app.name, game: GAMES[k].name[lang] }), { text: t('g_join'), run: () => { location.hash = `#/dates/${k}` } })
 function meetLive() {
   app.live?.stop()
   app.live = api.live({
-    here(on) { if (on === app.peer) return; app.peer = on; paint(); view?.there?.(); if (on) { const p = app.sky.place(); if (page() === '' && scrollY < 80 && !calm()) app.sparks.burst(innerWidth / 2 + p.house, p.low - 24, { count: 12, speed: 70, colors: ['#ffd08a', '#fff3d6'] }) } },
-    touch(p) { view?.touch?.(p) },
-    news() { if (!app.typing()) app.refresh().then(() => { if (page() === 'us') view?.update?.() }).catch(() => {}) },
+    here(on, where = '') {
+      const moved = where !== app.where, k = where.split('/')[1], gone = near && !on; app.where = where; near = on
+      if (moved && Object.hasOwn(GAMES, k ?? '') && whole() !== where && !app.typing()) invite(k)
+      if (gone) { app.left = Date.now(); if (inside) ping().catch(() => {}) }
+      const was = app.peer; meet(); if (moved && was === app.peer) view?.there?.()
+    },
+    touch(p) { if (app.peer) view?.touch?.(p) },
+    game(p) { if (p.k === 'call' && Object.hasOwn(GAMES, p.g ?? '') && whole() !== `dates/${p.g}`) invite(p.g); view?.hear?.(p) },
+    news() { view?.news?.(); if (!app.typing()) app.refresh().then(() => { if (page() === 'us') view?.update?.() }).catch(() => {}) },
   })
 }
 const soon = ms => new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('slow'), { code: 'offline' })), ms))
@@ -143,12 +169,12 @@ async function enter() {
   setLang(app.home.me.lang); last = JSON.stringify(app.home)
   inside = true; nav.hidden = false
   navigator.storage?.persist?.().catch(() => {}) // asks the browser not to clear the saved sign-in
-  route(); meetLive(); outside().catch(() => {})
+  route(); meetLive(); tellWhere(); ping().catch(() => {}); outside().catch(() => {})
   if (gsap && !calm()) gsap.from(nav, { y: 90, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform' })
 }
 addEventListener('pagehide', () => app.keep())
 addEventListener('hashchange', () => { route(); if (inside) main.focus({ preventScroll: true }) })
-const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); outside().catch(() => {}) } }
+const again = () => { if (waiting && !document.hidden) enter(); if (inside && !document.hidden) { view?.news?.(); ping().catch(() => {}) } if (inside && !document.hidden && !app.typing()) { app.refresh().catch(() => {}); outside().catch(() => {}) } }
 document.addEventListener('visibilitychange', again); addEventListener('online', again)
 setInterval(again, 30000); setInterval(() => { if (waiting) again() }, 5000)
 setInterval(() => view?.tick?.(), 5000); setInterval(() => { if (!document.hidden) paint() }, 60000)

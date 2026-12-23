@@ -8,6 +8,8 @@ export const KINDS: Record<string, { url: string; de: string; en: string }> = {
   photo_open: { url: '#/diary', de: 'Beide Fotos sind da.', en: 'Both photos are here.' },
   letter: { url: '#/letters', de: '{name} hat dir einen Brief geschrieben.', en: '{name} has written you a letter.' },
   letter_opened: { url: '#/letters', de: '{name} hat deinen Brief geöffnet.', en: '{name} has opened your letter.' },
+  play: { url: '#/dates', de: '{name} hat etwas gespielt. Spiel mit!', en: '{name} has played something. Join in!' },
+  date: { url: '#/dates', de: '{name} möchte ein Date mit dir. Schau nach, wann.', en: '{name} would like a date with you. See when.' },
 }
 export function message(kind: string, lang: Lang, name: string): Record<string, string> | null {
   const k = Object.hasOwn(KINDS, kind) ? KINDS[kind] : null

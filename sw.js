@@ -1,5 +1,5 @@
 // The network comes first, so updates show at once; the saved copy is for being offline.
-const CACHE = 'zu-zweit-3'
+const CACHE = 'zu-zweit-4'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('zu-zweit-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('push', e => {

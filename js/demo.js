@@ -1,5 +1,6 @@
 // The trial version: the same rules as the database, kept in memory only. Invented people.
 import { dayIn, daysUntil } from './day.js'
+import { gameTable } from './demo-dates.js'
 const zone = 'Europe/Zurich', wait = ms => new Promise(r => setTimeout(r, ms)), copy = structuredClone
 const today = () => dayIn(zone), shift = n => new Date(Date.parse(`${today()}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 const fail = code => { throw Object.assign(new Error(code), { code }) }
@@ -38,7 +39,7 @@ export const signIn = async () => null
 export const signOut = async () => location.reload()
 export async function home() {
   await wait(60)
-  return copy({ today: today(), zone, meet: S.meet, since: S.since, me: S.me, partner: S.partner, day: entry(today()),
+  return copy({ today: today(), zone, meet: S.meet, since: S.since, date: S.date ?? null, me: S.me, partner: S.partner, day: entry(today()),
     letters_new: S.letters.filter(l => !l.mine && !l.opened_at && !(l.not_before > today())).length,
     thoughts: { got: S.got.length, sent: S.sent.length, got_at: S.got[0] ?? null } })
 }
@@ -97,11 +98,19 @@ export async function admin() {
   ], asks: Object.keys(S.asks).sort().map(day => ({ day, ask: S.asks[day], open: true })), mails: S.mails, mails_left: 20 - S.mails.length })
 }
 export async function sendMail({ toMe, subject }) { await wait(500); S.mails.unshift({ subject, to_me: toMe, at: past(0), state: 'sent' }); return 'sent' }
-// The invented partner comes by after a moment and answers a finger with their own.
-export function live({ here, touch }) {
-  if (!S.partner) return { touch() {}, news() {}, stop() {} }
-  let timer, then = setTimeout(() => here(true), 1800)
-  return { touch(p) { if (!p) { clearTimeout(timer); timer = null; return setTimeout(() => touch(null), 500) } timer ??= setTimeout(() => touch({ x: 1 - p.x, y: p.y }), 1100) }, news() {}, stop() { clearTimeout(timer); clearTimeout(then) } }
+const table = gameTable({ alone: empty, monday: () => shift(-((new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7)) })
+export const { games, play, again, cardAdd, cardDelete } = table
+export async function setDate(at, text) { S.date = at ? { at, text } : null }
+let shown = true
+export async function here(show) { shown = show ?? shown; return { show: shown, seen: shown && S.partner ? past(peer ? 0 : 7) : null } }
+let peer = false
+// The invented partner comes by after a moment, answers a finger with their own, and follows into every game.
+export function live({ here, touch, news, game }) {
+  if (!S.partner) return { touch() {}, news() {}, send() {}, at() {}, stop() {} }
+  let timer, where = '', then = setTimeout(() => { peer = true; here(true, where) }, 1800), walk
+  const off = table.connect(news, game)
+  return { touch(p) { if (!p) { clearTimeout(timer); timer = null; return setTimeout(() => touch(null), 500) } timer ??= setTimeout(() => touch({ x: 1 - p.x, y: p.y }), 1100) }, news() {}, send: table.hear,
+    at(w) { if (w === where) return; where = w; clearTimeout(walk); walk = setTimeout(() => { if (peer) here(true, w) }, 900) }, stop() { off(); peer = false; clearTimeout(timer); clearTimeout(then); clearTimeout(walk) } }
 }
 export const pushKey = async () => null
 export const pushOn = async () => {}

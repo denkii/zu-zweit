@@ -54,5 +54,5 @@ export function dress(s) {
   const root = document.documentElement
   for (const k of ['glass', 'font', 'size', 'hand', 'paper']) root.dataset[k] = s[k]
   for (const [k, v] of [['--heart', s.accent], ['--on-heart', inkOn(s.accent)], ['--heart-ink', asText(s.accent)], ['--lamp', OPTIONS.lamp[s.lamp].hex]]) root.style.setProperty(k, v)
-  root.classList.toggle('quiet', s.calm)
+  root.classList.toggle('less-motion', s.calm)
 }

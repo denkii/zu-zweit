@@ -15,6 +15,11 @@ export function timeText(zone, h12, at = new Date()) {
   if (!h12) return [clock(zone, at), '']
   try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at).map(x => [x.type, x.value])); return [`${p.hour}:${p.minute}`, p.dayPeriod] } catch { return ['', ''] }
 }
+// Day and time, for example "Freitag, 26. Dezember, 20:00". Without a zone it is the time of this phone.
+export function whenIn(iso, zone, lang, h12) {
+  const o = { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', ...(h12 ? { hour: 'numeric', hour12: true } : { hourCycle: 'h23' }), ...(zone ? { timeZone: zone } : {}) }
+  try { return new Intl.DateTimeFormat(lang === 'de' ? 'de-CH' : 'en-GB', o).format(new Date(iso)) } catch { return '' }
+}
 export const hourIn = (zone, at = new Date()) => { const [h, m] = clock(zone, at).split(':').map(Number); return Number.isFinite(h) ? h + m / 60 : 12 }
 
 export function ago(iso, lang, now = new Date()) {

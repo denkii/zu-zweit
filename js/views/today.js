@@ -1,7 +1,8 @@
 import { t, lang } from '../i18n.js'
 import { html, $, sheet, toast, icons } from '../ui.js'
 import { GROUPS, moodOf, oneFace } from '../moods.js'
-import { timeText, ago, daysUntil, shortDay, longDay, closeness, together } from '../day.js'
+import { seenLine } from './seen.js'
+import { whenIn, timeText, ago, daysUntil, shortDay, longDay, closeness, together } from '../day.js'
 import { questionBlock, photoBlock, showPhotos, listen } from '../entry.js'
 import { settle, gsap, calm, buzz } from '../motion.js'
 import { api } from '../backend.js'
@@ -90,9 +91,10 @@ export function today(root, app) {
   const show = () => {
     const h = app.home, n = daysUntil(h.meet, h.today)
     const top = String(html`<div class="pad" aria-hidden="true"></div>${drop(app, h.me, t('you'), app.seen[0], true)}${drop(app, h.partner, app.name, app.seen[1], false)}
-      <div class="low"><div class="count">${count(n, h.meet, app.look.count)}</div><button class="main big" data-do="think">${icons.heart}<span>${app.look.think || t('think')}</span></button><p class="status">${status(app)}</p></div>`)
+      <div class="low"><div class="count">${count(n, h.meet, app.look.count)}</div><button class="main big" data-do="think">${icons.heart}<span>${app.look.think || t('think')}</span></button><p class="status">${status(app)}</p><p class="seen-at">${seenLine(app)}</p></div>`)
     if (top !== was) { hero.innerHTML = was = top; put(app.sky.place()) }
     deck.innerHTML = String(html`${h.letters_new ? html`<a class="card news" href="#/letters"><span class="seal">${icons.heart}</span><b>${t('letters_new', { name: app.name })}</b>${icons.next}</a>` : ''}
+      ${h.date ? html`<a class="card news plan" href="#/dates"><span><small>${t('d_card', { name: app.name })}</small><b>${whenIn(h.date.at, null, lang, app.look.clock === 'h12')}</b>${h.date.text ? html`<small>${h.date.text}</small>` : ''}</span>${icons.next}</a>` : ''}
       ${app.look.cards.map(c => cards[c](h))}`)
     showPhotos(deck); scrolled()
     if (n === 0 && danced !== h.today) { danced = h.today; setTimeout(() => app.sparks.fireworks(), 900) }
@@ -147,7 +149,7 @@ export function today(root, app) {
     }
   }))
   return {
-    update: () => { show(); plans().catch(() => {}) }, there: () => { const s = $('.status', hero); if (s) { s.innerHTML = String(html`${status(app)}`); was = '' } },
+    update: () => { show(); plans().catch(() => {}) }, there: () => { const s = $('.status', hero); $('.seen-at', hero)?.replaceChildren(); const w = $('.seen-at', hero); if (w) w.innerHTML = String(html`${seenLine(app)}`); if (s) { s.innerHTML = String(html`${status(app)}`); was = '' } },
     touch: p => { theirs = p && { x: 1 - p.x, y: p.y }; app.sky.finger(1, theirs); met() },
     tick: () => { for (const el of root.querySelectorAll('[data-zone]')) if (el.dataset.zone) el.innerHTML = String(html`${time(app, el.dataset.zone)}`) },
     leave: () => { leave(); lift(); app.sky.finger(1, null); removeEventListener('scroll', scrolled) },

@@ -4,6 +4,7 @@ import { longDay } from '../day.js'
 import { search } from '../weather.js'
 import { api } from '../backend.js'
 import { settle } from '../motion.js'
+import { seenAlways } from './seen.js'
 import { feast } from './today.js'
 import { pushState, turnOn, turnOff } from '../push.js'
 
@@ -65,6 +66,7 @@ export function settings(root, app) {
         <form data-form="name"><label>${t('s_name')}<input name="name" maxlength="40" value="${me.name}" autocomplete="given-name"></label><button class="soft">${t('save')}</button></form>
         <div class="line"><p>${t('s_place')}<br><b>${me.place ?? t('no_place')}</b></p><button class="soft" data-do="place">${t('add_place')}</button></div>
         <fieldset><legend>${t('s_lang')}</legend>${[['de', 'Deutsch'], ['en', 'English']].map(([k, n]) => html`<label class="choice"><input type="radio" name="lang" value="${k}" ${lang === k ? 'checked' : ''}><span>${n}</span></label>`)}</fieldset></section>
+      <section class="card"><h2>${t('o_title')}</h2><p class="both-seen">${app.home.partner ? seenAlways(app) : ''}</p><label class="switch"><span>${t('o_show')}<small>${t('o_note', { name: app.name })}</small></span><input type="checkbox" role="switch" name="seen" ${app.showSeen === false ? '' : 'checked'}><i></i></label></section>
       <a class="card news design" href="#/style"><i></i><span><b>${t('y_title')}</b><small>${t('y_open')}</small></span>${icons.next}</a>
       <section class="card"><h2>${t('s_push')}</h2>
         <p>${push === 'on' ? t('s_push_is') : push === 'home' ? t('s_push_home') : push === 'no' ? t('s_push_no') : push === 'denied' ? t('s_push_denied') : ''}</p>
@@ -85,7 +87,7 @@ export function settings(root, app) {
       await api.saveMe({ name: f.name.value }); toast(t('s_saved')); app.tell(); await app.refresh()
     })
   })
-  root.addEventListener('change', ev => { if (ev.target.name === 'lang') app.attempt(async () => { await api.saveMe({ lang: ev.target.value }); await app.refresh() }) })
+  root.addEventListener('change', ev => { if (ev.target.name === 'seen') app.attempt(async () => { await app.setSeen(ev.target.checked); toast(t(ev.target.checked ? 'o_is_on' : 'o_is_off')) }); if (ev.target.name === 'lang') app.attempt(async () => { await api.saveMe({ lang: ev.target.value }); await app.refresh() }) })
   root.addEventListener('click', ev => app.attempt(async () => {
     const b = ev.target.closest('[data-do]'), what = b?.dataset.do, p = plans?.find(x => x.id === b?.dataset.id)
     if (what === 'since' && await editSince(app)) { app.tell(); await app.refresh() }
@@ -104,5 +106,5 @@ export function settings(root, app) {
   }))
   show(); settle([...root.children].slice(1, 6)); app.attempt(load)
   Promise.all([pushState(), api.pushKey()]).then(([p, k]) => { push = p === 'off' && !k ? 'no' : p; key = k; if (root.isConnected && !app.typing()) show() }, () => {})
-  return { update: () => { show(); load().catch(() => {}) } }
+  return { update: () => { show(); load().catch(() => {}) }, there: () => { const p = $('.both-seen', root), b = $('[name=seen]', root); if (p && app.home.partner) p.innerHTML = String(seenAlways(app)); if (b) b.checked = app.showSeen !== false } }
 }
