@@ -9,14 +9,17 @@ const SNOWMAN = [{ c: INKS[0], w: 2, p: circle(500, 700, 190) }, { c: INKS[0], w
 const SAID = ['Dann ging das Licht aus, und jemand kicherte.', 'Zum Glück hatte einer von uns noch eine Mandarine dabei.', 'Der Pinguin nickte, als hätte er darauf gewartet.', 'Und seitdem reden wir nur noch flüsternd darüber.']
 
 export function gameTable({ monday, alone, me = 'Alex' }) {
-  const S = {}, cards = []; let poke = () => {}, tell = () => {}
+  const S = {}, last = {}, cards = []; let poke = () => {}, tell = () => {}
   const open = (game, no) => { const r = S[game] = { no, done: false, cards: [], plays: [] }; for (const c of cards.filter(c => c.game === game && !c.no).slice(0, OWN[game])) { c.no = no; r.cards.push(c.text) } return r }
   for (const [k, G] of Object.entries(GAMES)) if (G.kind !== 'live') open(k, 1)
   const put = (game, step, mine, data) => S[game].plays.push({ step, mine, data: copy(data) })
   const theirs = (game, step) => S[game].plays.find(p => p.step === step && !p.mine), mineAt = (game, step) => S[game].plays.find(p => p.step === step && p.mine)
   if (!alone) { put('who', 0, false, { a: 'both' }); put('lie', 0, false, { texts: ['Ich habe einmal einen Marathon gewonnen.', 'Ich kann mit den Ohren wackeln.', 'Ich habe Angst vor Tauben.'], secret: 0 }); put('four', 0, false, { c: 3 }); put('draw', 0, false, { lines: SNOWMAN, secret: { de: 'Schneemann', en: 'Snowman' } }); put('emoji', 0, false, { text: '🦁👑🌅', secret: 'König der Löwen' }); put('memory', 0, false, { a: 2, b: 9 }) }
+  // Like the database: a finished round makes room for the next one, and its result waits until I have seen it.
+  const finish = (game, seen) => { S[game].done = true; last[game] = { no: S[game].no, seen, result: state(game) } }
+  const now = game => { if (S[game].done) { open(game, S[game].no + 1); if (GAMES[game].kind === 'riddle') join0(game) } return S[game] }
   const state = game => {
-    const r = S[game], G = GAMES[game], base = { no: r.no, done: r.done, cards: r.cards }
+    const r = S[game], G = GAMES[game], l = last[game], base = { no: r.no, done: r.done, cards: r.cards, last: l && l.no < r.no ? { no: l.no, seen: l.seen } : null }
     if (G.kind === 'turns') return copy({ ...base, moves: [...r.plays].sort((a, b) => a.step - b.step).map(({ mine, data }) => ({ mine, data })), steps: null })
     const steps = [...new Set(r.plays.map(p => p.step))].sort((a, b) => a - b).map(step => {
       const m = mineAt(game, step), o = theirs(game, step), { secret, ...rest } = o?.data ?? {}
@@ -42,9 +45,9 @@ export function gameTable({ monday, alone, me = 'Alex' }) {
     const no = S[game].no
     setTimeout(() => {
       if (S[game].no !== no) return
-      if (GAMES[game].kind === 'turns') { const x = S[game].done ? null : turn(game); if (!x) return; put(game, S[game].plays.length, false, x.data); if (x.over(x.data)) S[game].done = true } else {
+      if (GAMES[game].kind === 'turns') { const x = S[game].done ? null : turn(game); if (!x) return; put(game, S[game].plays.length, false, x.data); if (x.over(x.data)) finish(game, false) } else {
         if (theirs(game, step)) return
-        put(game, step, false, answer(game, step)); if (step === GAMES[game].steps - 1) S[game].done = true }
+        put(game, step, false, answer(game, step)); if (step === GAMES[game].steps - 1) finish(game, false) }
       poke()
     }, 1100)
   }
@@ -58,15 +61,16 @@ export function gameTable({ monday, alone, me = 'Alex' }) {
       if (p.g === 'stars' && p.k === 'go') { clearInterval(timer); let n = 0; timer = setInterval(() => { if (++n > 26) return clearInterval(timer); if (n > 3 && Math.random() < .8) score++; tell({ g: 'stars', k: 'score', n: score }) }, 1000) }
       if (p.g === 'paint' && p.k === 'hello') { const l = { c: INKS[1], w: 2, p: heart(700, 330, 11) }; for (let i = 0; i < l.p.length; i += 4) back('line', { i: 'demo-heart', at: i, l: { ...l, p: l.p.slice(i, i + 4) } }, 900 + i * 28) }
     },
-    async games() { await wait(60); return { week: monday(), first: true, games: Object.fromEntries(Object.keys(S).map(k => [k, state(k)])), cards: copy(cards.filter(c => !c.no)).map(({ no, ...c }) => c).reverse() } },
-    async play(game, no, step, data, last) {
-      await wait(120); const r = S[game], turns = GAMES[game].kind === 'turns'
+    async games() { await wait(60); return { week: monday(), first: true, games: Object.fromEntries(Object.keys(S).map(k => [k, (now(k), state(k))])), cards: copy(cards.filter(c => !c.no)).map(({ no, ...c }) => c).reverse() } },
+    async play(game, no, step, data, over) {
+      await wait(120); const r = now(game), turns = GAMES[game].kind === 'turns'
       if (r.no !== no || r.done || (turns ? step !== r.plays.length || r.plays.at(-1)?.mine : mineAt(game, step))) fail('ZZ001')
-      put(game, step, true, data); if (last && (turns || theirs(game, step))) r.done = true
+      put(game, step, true, data); if (over && (turns || theirs(game, step))) finish(game, true)
       join(game, step); return state(game)
     },
-    async again(game, no) { await wait(120); if (S[game].no === no) { open(game, no + 1); if (GAMES[game].kind === 'riddle') join0(game) } return state(game) },
-    async cardAdd(game, text) { await wait(120); const r = S[game], now = !r.plays.length && r.cards.length < OWN[game]; cards.push({ id: crypto.randomUUID(), game, text: text.trim(), no: now ? r.no : null }); if (now) r.cards.push(text.trim()); return now },
+    async result(game, no) { await wait(120); if (last[game]?.no !== no) fail('ZZ001'); last[game].seen = true; return copy(last[game].result) },
+    async again(game, no) { await wait(120); if (now(game).no === no) { open(game, no + 1); if (GAMES[game].kind === 'riddle') join0(game) } return state(game) },
+    async cardAdd(game, text) { await wait(120); const r = now(game), dealt = !r.plays.length && r.cards.length < OWN[game]; cards.push({ id: crypto.randomUUID(), game, text: text.trim(), no: dealt ? r.no : null }); if (dealt) r.cards.push(text.trim()); return dealt },
     async cardDelete(id) { const i = cards.findIndex(c => c.id === id && !c.no); if (i >= 0) cards.splice(i, 1) },
   }
   function join0(game) { if (alone) return; put(game, 0, false, game === 'lie' ? { texts: ['Ich war noch nie am Meer.', 'Ich spreche im Schlaf.', 'Ich mag keine Oliven.'], secret: 0 } : game === 'emoji' ? { text: '🚢🧊💔', secret: 'Titanic' } : { lines: [{ c: INKS[1], w: 3, p: heart(500, 480, 22) }], secret: { de: 'Herz', en: 'Heart' } }) }

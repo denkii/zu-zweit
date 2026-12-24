@@ -87,7 +87,71 @@ Wer verliert schlechter?|Who is the worse loser?
 Wer könnte ohne Internet leben?|Who could live without the internet?
 Wer macht mehr Komplimente?|Who gives more compliments?
 Wer wird im Alter noch verrückter?|Who gets even crazier with age?
-Wer rennt am Flughafen los?|Who starts running at the airport?`)
+Wer rennt am Flughafen los?|Who starts running at the airport?
+Wer schickt mehr Sprachnachrichten?|Who sends more voice messages?
+Wer schläft beim Film ein?|Who falls asleep during the film?
+Wer trinkt mehr Kaffee?|Who drinks more coffee?
+Wer sagt zuerst Entschuldigung?|Who says sorry first?
+Wer ist besser im Kopfrechnen?|Who is better at mental arithmetic?
+Wer fängt ein neues Hobby an und hört wieder auf?|Who starts a new hobby and drops it again?
+Wer würde bei einem Zombie-Angriff überleben?|Who would survive a zombie attack?
+Wer klaut die Decke?|Who steals the blanket?
+Wer liest die Anleitung?|Who reads the manual?
+Wer hat mehr Apps, die niemand braucht?|Who has more apps that nobody needs?
+Wer spart besser?|Who is better at saving money?
+Wer lacht über die eigenen Witze?|Who laughs at their own jokes?
+Wer hat die besseren Filmtipps?|Who has the better film tips?
+Wer könnte eine Woche schweigen?|Who could stay silent for a week?
+Wer kennt mehr Liedtexte auswendig?|Who knows more lyrics by heart?
+Wer probiert jedes Essen?|Who tries any food?
+Wer stellt sich mehr Wecker?|Who sets more alarms?
+Wer hat als Kind mehr angestellt?|Who got into more trouble as a child?
+Wer tröstet besser?|Who is better at comforting?
+Wer würde sich ein Tattoo stechen lassen?|Who would get a tattoo?
+Wer findet immer den besten Platz?|Who always finds the best seat?
+Wer ist abergläubischer?|Who is more superstitious?
+Wer erzählt die besseren Geschichten?|Who tells the better stories?
+Wer vergisst Geburtstage?|Who forgets birthdays?
+Wer würde im Lotto gewinnen und es niemandem sagen?|Who would win the lottery and tell nobody?
+Wer macht mehr Selfies?|Who takes more selfies?
+Wer ist schneller beleidigt?|Who is offended faster?
+Wer hat den besseren Orientierungssinn?|Who has the better sense of direction?
+Wer bringt den anderen öfter zum Lachen?|Who makes the other one laugh more often?
+Wer kann nicht Nein sagen?|Who cannot say no?
+Wer wäre der bessere Spion?|Who would be the better spy?
+Wer hat mehr Schuhe?|Who has more shoes?
+Wer isst nachts am Kühlschrank?|Who eats at the fridge at night?
+Wer ist geduldiger?|Who is more patient?
+Wer redet beim Film dazwischen?|Who talks during the film?
+Wer hat die bessere Handschrift?|Who has the better handwriting?
+Wer würde zuerst auf einen Berg steigen?|Who would climb a mountain first?
+Wer verliebt sich in jeden Hund?|Who falls in love with every dog?
+Wer kann länger böse sein?|Who can stay angry longer?
+Wer plant schon den nächsten Besuch?|Who is already planning the next visit?
+Wer war beim ersten Treffen nervöser?|Who was more nervous at the first meeting?
+Wer hat die schönere Stimme?|Who has the nicer voice?
+Wer braucht länger, um sich zu entscheiden?|Who takes longer to decide?
+Wer glaubt mehr an Horoskope?|Who believes in horoscopes more?
+Wer würde nackt baden gehen?|Who would go skinny-dipping?
+Wer kitzelt zuerst?|Who starts the tickling?
+Wer ist auf Fotos schöner?|Who looks better in photos?
+Wer hält länger ohne Handy durch?|Who lasts longer without a phone?
+Wer sammelt Dinge aus dem Hotel?|Who collects things from hotels?
+Wer hat mehr offene Tabs im Browser?|Who has more open tabs in the browser?
+Wer sagt „nur noch fünf Minuten“?|Who says “just five more minutes”?
+Wer ist beim Spielen ehrgeiziger?|Who is more ambitious in games?
+Wer würde ein Tier von der Strasse mitnehmen?|Who would bring home a stray animal?
+Wer versteht mehr von Technik?|Who understands technology better?
+Wer kann besser lügen?|Who is better at lying?
+Wer umarmt zuerst am Flughafen?|Who hugs first at the airport?
+Wer schreibt nach dem Auflegen gleich wieder?|Who texts again right after hanging up?
+Wer mag den Winter lieber?|Who likes winter more?
+Wer hätte mehr Angst auf einer Achterbahn?|Who would be more scared on a roller coaster?
+Wer kauft Dinge, nur weil sie süss aussehen?|Who buys things just because they look cute?
+Wer kann besser tanzen?|Who dances better?
+Wer hat mehr Pläne für uns?|Who has more plans for us?
+Wer würde für den anderen kochen lernen?|Who would learn to cook for the other one?
+Wer vermisst den anderen lauter?|Who misses the other one more loudly?`)
 
 export const KNOW = two(`
 Berge / Meer|Mountains / Sea
@@ -137,7 +201,55 @@ Zu früh da sein / Zu spät kommen|Be too early / Be too late
 Kleine Hochzeit / Grosse Hochzeit|Small wedding / Big wedding
 Inselurlaub / Rundreise|Island holiday / Road trip
 Zuhören / Erzählen|Listen / Tell stories
-Den ersten Kuss nochmals erleben / Das erste Treffen nochmals erleben|Relive the first kiss / Relive the first meeting`)
+Den ersten Kuss nochmals erleben / Das erste Treffen nochmals erleben|Relive the first kiss / Relive the first meeting
+Fenster / Gang|Window / Aisle
+Dusche / Badewanne|Shower / Bathtub
+Suppe / Salat|Soup / Salad
+Ketchup / Senf|Ketchup / Mustard
+Herbst / Frühling|Autumn / Spring
+Silber / Gold|Silver / Gold
+Popcorn süss / Popcorn salzig|Sweet popcorn / Salty popcorn
+Gedanken lesen / In der Zeit reisen|Read minds / Travel in time
+Auto / Motorrad|Car / Motorbike
+Drachen / Einhorn|Dragon / Unicorn
+Komödie / Krimi|Comedy / Crime story
+Händchen halten / Arm in Arm|Hold hands / Arm in arm
+Sushi / Tacos|Sushi / Tacos
+Mitternacht am Meer / Mittag im Wald|Midnight by the sea / Noon in the forest
+Karaoke singen / Quizabend|Sing karaoke / Quiz night
+Glatze / Pinke Haare|Bald / Pink hair
+Immer zu warm / Immer zu kalt|Always too warm / Always too cold
+Nur noch flüstern / Nur noch schreien|Only whisper / Only shout
+Lange Nachrichten / Viele kurze Nachrichten|Long messages / Many short messages
+Zwei Kinder / Zwei Katzen|Two children / Two cats
+Sich verlaufen / Nach dem Weg fragen|Get lost / Ask for the way
+Bauernhof / Hochhaus|Farm / Skyscraper
+Pfannkuchen / Waffeln|Pancakes / Waffles
+Tagebuch / Fotoalbum|Diary / Photo album
+Berühmt sein / Reich sein|Be famous / Be rich
+Eine Woche ohne Zucker / Eine Woche ohne Handy|A week without sugar / A week without a phone
+Nordlichter sehen / Mit Delfinen schwimmen|See the northern lights / Swim with dolphins
+Unter Sternen schlafen / Im Baumhaus schlafen|Sleep under the stars / Sleep in a tree house
+Jeden Tag Pizza / Nie mehr Pizza|Pizza every day / No more pizza
+Zu viel reden / Zu wenig reden|Talk too much / Talk too little
+Halloween / Silvester|Halloween / New Year's Eve
+Schminken lassen / Haare schneiden lassen|Let you do my make-up / Let you cut my hair
+Tee am Kamin / Limonade am Pool|Tea by the fire / Lemonade by the pool
+Alles auf einmal sagen / Warten, bis du fragst|Say everything at once / Wait until you ask
+Fallschirmspringen / Tauchen|Skydiving / Diving
+Das letzte Stück teilen / Das letzte Stück essen|Share the last piece / Eat the last piece
+Altes Schloss / Modernes Haus|Old castle / Modern house
+Musik beim Kochen / Ruhe beim Kochen|Music while cooking / Quiet while cooking
+Streit sofort klären / Eine Nacht darüber schlafen|Settle a fight at once / Sleep on it
+Bunt / Schwarz und Weiss|Colourful / Black and white
+Partnerlook / Auf keinen Fall Partnerlook|Matching outfits / Never matching outfits
+Zirkus / Zoo|Circus / Zoo
+Heimlich schlau / Heimlich stark|Secretly clever / Secretly strong
+Spontan losfahren / Ein Jahr vorfreuen|Leave on a whim / Look forward for a year
+Oben im Bett / Unten im Bett|Top bunk / Bottom bunk
+Erste Reihe / Letzte Reihe|Front row / Back row
+Liebesfilm / Horrorfilm|Romantic film / Horror film
+Heute Abend tanzen / Heute Abend kuscheln|Dance tonight / Cuddle tonight`)
 
 export const TWIN = two(`
 Etwas, das man am Strand findet|Something you find on a beach
@@ -179,7 +291,47 @@ Ein Hobby|A hobby
 Etwas im Wald|Something in the forest
 Ein Kosename|A pet name
 Etwas, das zu schnell vorbei ist|Something that is over too soon
-Das erste Ding nach dem Aufwachen|The first thing after waking up`)
+Das erste Ding nach dem Aufwachen|The first thing after waking up
+Etwas Blaues|Something blue
+Ein Tier mit Flügeln|An animal with wings
+Etwas im Badezimmer|Something in the bathroom
+Eine Frucht|A fruit
+Etwas, das nach Sommer riecht|Something that smells like summer
+Ein Märchen|A fairy tale
+Etwas, das man im Winter braucht|Something you need in winter
+Eine Sportart|A sport
+Etwas, das klebt|Something sticky
+Ein Ort zum Küssen|A place to kiss
+Etwas auf einer Pizza|Something on a pizza
+Ein Wochentag|A day of the week
+Etwas, das man nie leiht|Something you never lend
+Ein Superheld|A superhero
+Etwas im Koffer|Something in the suitcase
+Ein Wetter|A kind of weather
+Etwas, das man zerbricht|Something you break
+Eine Zahl zwischen 1 und 10|A number between 1 and 10
+Etwas Süsses|Something sweet
+Ein Instrument zum Schlagen|An instrument you hit
+Etwas auf dem Schreibtisch|Something on the desk
+Ein Fahrzeug|A vehicle
+Etwas, das nachts leuchtet|Something that glows at night
+Eine Blume|A flower
+Etwas, das man heimlich isst|Something you eat in secret
+Ein Zimmer im Haus|A room in the house
+Etwas, das man am Flughafen macht|Something you do at the airport
+Ein Geräusch|A sound
+Etwas Winziges|Something tiny
+Ein Monat|A month
+Etwas, das wir oft sagen|Something we often say
+Ein Schulfach|A school subject
+Etwas, das man teilt|Something you share
+Ein Insekt|An insect
+Etwas Teures|Something expensive
+Ein Frühstück|A breakfast
+Etwas, das man aufhängt|Something you hang up
+Ein Traum von uns|A dream of ours
+Etwas, das Kinder lieben|Something children love
+Das Erste, was wir beim Wiedersehen tun|The first thing we do when we meet again`)
 
 export const DRAW = two(`
 Haus|House
@@ -241,7 +393,67 @@ Wal|Whale
 Burger|Burger
 Kamera|Camera
 Baum|Tree
-Schere|Scissors`)
+Schere|Scissors
+Apfel|Apple
+Auto|Car
+Boot|Boat
+Fernseher|Television
+Frosch|Frog
+Giraffe|Giraffe
+Hai|Shark
+Drache|Dragon
+Eule|Owl
+Fussball|Football
+Gabel|Fork
+Glocke|Bell
+Hammer|Hammer
+Hand|Hand
+Igel|Hedgehog
+Karotte|Carrot
+Kirsche|Cherry
+Krokodil|Crocodile
+Lampe|Lamp
+Maus|Mouse
+Meerjungfrau|Mermaid
+Nase|Nose
+Ohr|Ear
+Paket|Parcel
+Pferd|Horse
+Pirat|Pirate
+Pyramide|Pyramid
+Regen|Rain
+Sanduhr|Hourglass
+Schaf|Sheep
+Schaukel|Swing
+Schiff|Ship
+Schmetterlingsnetz|Butterfly net
+Schwert|Sword
+Sofa|Sofa
+Stern|Star
+Stuhl|Chair
+Teddybär|Teddy bear
+Telefon|Telephone
+Tomate|Tomato
+Treppe|Stairs
+Trommel|Drum
+Vogel|Bird
+Wolke|Cloud
+Zahn|Tooth
+Zahnbürste|Toothbrush
+Zauberer|Wizard
+Zitrone|Lemon
+Ampel|Traffic light
+Ananas|Pineapple
+Auge|Eye
+Besen|Broom
+Biene|Bee
+Blitz|Lightning
+Buch|Book
+Donut|Doughnut
+Engel|Angel
+Feuer|Fire
+Fenster|Window
+Qualle|Jellyfish`)
 
 export const EMOJI = two(`
 Ein Film, den ihr beide kennt|A film you both know
@@ -253,7 +465,27 @@ Ein Märchen|A fairy tale
 Was ihr beim nächsten Treffen macht|What you will do when you next meet
 Eine Serie|A series
 Ein Essen, das ihr mögt|A meal you like
-Etwas, das dich an deinem Schatz verrückt macht|Something about your love that drives you crazy`)
+Etwas, das dich an deinem Schatz verrückt macht|Something about your love that drives you crazy
+Ein Beruf|A job
+Ein Land|A country
+Dein Traum von letzter Nacht|Your dream from last night
+Ein Sprichwort|A saying
+Ein Tier, das du gern wärst|An animal you would like to be
+Eine berühmte Person|A famous person
+Dein perfekter Samstag|Your perfect Saturday
+Ein Spiel aus der Kindheit|A game from childhood
+Etwas, das dich nervt|Something that annoys you
+Was du gerade am liebsten essen würdest|What you would love to eat right now
+Euer erstes Treffen|Your first meeting
+Eine Sportart|A sport
+Etwas, das du deinem Schatz schenken willst|Something you want to give your love
+Ein Buch|A book
+Euer Leben in zehn Jahren|Your life in ten years
+Ein Feiertag|A holiday
+Ein Ort in deiner Stadt|A place in your town
+Etwas, das du nur deinem Schatz erzählst|Something you only tell your love
+Ein Videospiel|A video game
+Wie du dich heute fühlst|How you feel today`)
 
 export const STORY = two(`
 Als wir am Flughafen ankamen, war etwas mit unserem Koffer anders.|When we got to the airport, something about our suitcase was different.
@@ -267,7 +499,19 @@ Unser erstes gemeinsames Haustier konnte sprechen.|Our first pet together could 
 Wir hatten genau eine Stunde Zeit, um die Welt zu retten.|We had exactly one hour to save the world.
 In der Flaschenpost stand unser beider Name.|The message in the bottle had both our names on it.
 Plötzlich fiel in der ganzen Stadt der Strom aus.|Suddenly the power went out in the whole city.
-Der Koch kam aus der Küche und sagte nur ein Wort zu uns.|The chef came out of the kitchen and said just one word to us.`)
+Der Koch kam aus der Küche und sagte nur ein Wort zu uns.|The chef came out of the kitchen and said just one word to us.
+Der Zug fuhr los, und wir waren die einzigen Menschen darin.|The train set off, and we were the only people on it.
+Im Garten stand heute Morgen ein Zelt, das niemandem gehörte.|This morning there was a tent in the garden that belonged to nobody.
+Auf unserem Hochzeitsfoto war eine Person zu viel.|There was one person too many in our wedding photo.
+Der Kaffee schmeckte seltsam, und plötzlich konnten wir fliegen.|The coffee tasted strange, and suddenly we could fly.
+Im Fundbüro lag etwas mit deinem Namen darauf.|At the lost property office there was something with your name on it.
+Wir öffneten die Kiste auf dem Dachboden und hörten Musik.|We opened the box in the attic and heard music.
+Eine Katze folgte uns durch die ganze Stadt.|A cat followed us through the whole city.
+Der Aufzug hielt in einem Stockwerk, das es nicht gab.|The lift stopped at a floor that did not exist.
+Eines Tages verschwand das Meer für genau zehn Minuten.|One day the sea disappeared for exactly ten minutes.
+Unser Taxi fuhr nicht zum Bahnhof, sondern in den Wald.|Our taxi did not drive to the station but into the forest.
+Im Schnee vor dem Haus waren Spuren, aber nur in eine Richtung.|There were tracks in the snow outside the house, but only in one direction.
+Der König bat ausgerechnet uns um Hilfe.|The king asked us, of all people, for help.`)
 
 export const CARDS = ['🍓', '🐙', '🌵', '🍕', '🚲', '🎈', '🦊', '🌙', '🍩', '⚓', '🐢', '🎸', '🍄', '🚀', '🐝', '🌻', '🧦', '🍉', '🦩', '☂️', '🐳', '🥐', '🎲', '🔑']
 

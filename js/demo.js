@@ -99,7 +99,7 @@ export async function admin() {
 }
 export async function sendMail({ toMe, subject }) { await wait(500); S.mails.unshift({ subject, to_me: toMe, at: past(0), state: 'sent' }); return 'sent' }
 const table = gameTable({ alone: empty, monday: () => shift(-((new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7)) })
-export const { games, play, again, cardAdd, cardDelete } = table
+export const { games, play, again, result, cardAdd, cardDelete } = table
 export async function setDate(at, text) { S.date = at ? { at, text } : null }
 let shown = true
 export async function here(show) { shown = show ?? shown; return { show: shown, seen: shown && S.partner ? past(peer ? 0 : 7) : null } }

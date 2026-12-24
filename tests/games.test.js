@@ -16,14 +16,16 @@ test('at least ten games, and the database knows the same ones', () => {
 test('words in both languages, nothing twice, enough for weeks', () => {
   for (const list of [WHO, KNOW, TWIN, DRAW, EMOJI, STORY]) { for (const x of list) assert.ok(x.de && x.en && !/ß/.test(x.de), JSON.stringify(x)); assert.equal(new Set(list.map(x => x.de)).size, list.length) }
   for (const x of KNOW) for (const l of ['de', 'en']) assert.ok(sides(x[l]).every(Boolean) && sides(x[l]).length === 2, x[l])
-  assert.deepEqual([WHO.length / 8, KNOW.length / 6, TWIN.length / 5, DRAW.length / 6, THEMES.length], [8, 8, 8, 10, 12]); assert.equal(new Set(CARDS).size, CARDS.length)
+  assert.deepEqual([WHO.length / 8, KNOW.length / 6, TWIN.length / 5, DRAW.length / 6, EMOJI.length, STORY.length, THEMES.length], [16, 16, 16, 20, 30, 24, 12]); assert.equal(new Set(CARDS).size, CARDS.length)
   for (const T of THEMES) { assert.ok(LOOKS[T.sky]); assert.equal(new Set(T.games).size, 3); for (const g of T.games) assert.ok(GAMES[g], g); for (const l of ['de', 'en']) assert.ok(T[l].name && T[l].ready && T[l].talk) }
   assert.equal(themeOf('2026-12-21'), THEMES[0]); assert.equal(themeOf('2026-12-28'), THEMES[1]); assert.equal(themeOf('2027-03-15'), THEMES[0]); assert.ok(themeOf('2026-12-14'))
 })
 test('both phones get the same round, and the next one is different', () => {
   for (const g of ['who', 'know', 'twin', 'clock', 'memory', 'stars', 'story', 'emoji']) { assert.deepEqual(deal(g, 3), deal(g, 3, [], false)); assert.notDeepEqual(deal(g, 3), deal(g, 4), g) }
   assert.equal(new Set([...deal('draw', 2, [], true), ...deal('draw', 2, [], false)].map(x => x.de)).size, 6)
-  assert.equal(new Set(Array.from({ length: 8 }, (_, i) => deal('who', i + 1)).flat().map(x => x.de)).size, 64, 'eight weeks without a repeat')
+  const pass = (g, from) => Array.from({ length: 16 }, (_, i) => deal(g, from + i)).flat().map(x => x.de)
+  for (const g of ['who', 'know', 'twin']) { const [one, two, three] = [pass(g, 1), pass(g, 17), pass(g, 33)]; assert.equal(new Set(one).size, one.length, 'sixteen rounds without a repeat'); for (const later of [two, three]) assert.deepEqual([...later].sort(), [...one].sort()); assert.notDeepEqual(two, one); assert.notDeepEqual(three, two) }
+  for (const [g, n] of [['who', 16], ['know', 16], ['twin', 16], ['emoji', 30], ['story', 24]]) for (let no = 1; no < n * 4; no++) { const now = new Set(deal(g, no).map(x => x.de)); assert.ok(!deal(g, no + 1).some(x => now.has(x.de)), `${g} ${no}: nothing twice in a row`) }
   const own = deal('who', 1, ['Wer schnarcht?']); assert.equal(own.length, 8); assert.equal(own[0].de, 'Wer schnarcht?'); assert.equal(own[1], WHO[0])
   const deck = deal('memory', 5); assert.equal(deck.length, 16); for (const f of deck) assert.equal(deck.filter(x => x === f).length, 2)
 })
@@ -46,7 +48,7 @@ test('small rules', () => {
 })
 test('whose turn it is', () => {
   const st = (steps, done = false) => ({ steps, done }), s = (step, mine, theirs_in) => ({ step, mine, theirs_in })
-  assert.equal(status('who', st([])), 'new'); assert.equal(status('who', st([s(0, null, true)])), 'turn'); assert.equal(status('stars', st([s(0, {}, false)])), 'wait'); assert.equal(status('who', st([], true)), 'done')
+  assert.equal(status('who', st([])), 'new'); assert.equal(status('who', st([s(0, null, true)])), 'turn'); assert.equal(status('stars', st([s(0, {}, false)])), 'wait'); assert.equal(status('who', { ...st([]), last: { no: 1, seen: false } }), 'done'); assert.equal(status('who', { ...st([]), last: { no: 1, seen: true } }), 'new')
   assert.equal(status('lie', st([s(0, {}, false)])), 'wait'); assert.equal(status('lie', st([s(0, {}, true)])), 'turn'); assert.equal(status('lie', st([s(0, {}, true), s(1, {}, false)])), 'wait')
   assert.equal(status('four', { moves: [{ mine: true }] }), 'wait'); assert.equal(status('four', { moves: [{ mine: false }] }), 'turn'); assert.equal(status('paint'), 'live')
 })

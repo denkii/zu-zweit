@@ -7,18 +7,23 @@ export function chance(game, no) {
   return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296 }
 }
 export function mix(list, rnd) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
-const part = (list, no, n) => Array.from({ length: n }, (_, i) => list[((no - 1) * n + i) % list.length])
+// The first time through a list keeps its order. After that it is shuffled anew each time, and what was just played comes last.
+function part(list, no, n, game) {
+  const at = (no - 1) * n, before = Math.floor((at + n - 1) / list.length); let order = list, all = list
+  for (let i = 1; i <= before; i++) { const just = order.slice(-n), next = mix(list, chance(`${game} again`, i)); order = [...next.filter(x => !just.includes(x)), ...next.filter(x => just.includes(x))]; all = [...all, ...order] }
+  return all.slice(at, at + n)
+}
 const mine = (cards, list) => [...cards.map(text => ({ de: text, en: text, own: true })), ...list].slice(0, list.length)
 
 // What one round is about. first: which of the two, so that both get different words to draw.
 export function deal(game, no, cards = [], first = true) {
   const rnd = chance(game, no)
-  if (game === 'who') return mine(cards, part(WHO, no, OWN.who))
-  if (game === 'know') return mine(cards, part(KNOW, no, OWN.know))
-  if (game === 'twin') return mine(cards, part(TWIN, no, OWN.twin))
-  if (game === 'story') return mine(cards, part(STORY, no, 1))
-  if (game === 'draw') return part(DRAW, no, 6).filter((_, i) => i % 2 === (first ? 0 : 1))
-  if (game === 'emoji') return part(EMOJI, no, 1)
+  if (game === 'who') return mine(cards, part(WHO, no, OWN.who, game))
+  if (game === 'know') return mine(cards, part(KNOW, no, OWN.know, game))
+  if (game === 'twin') return mine(cards, part(TWIN, no, OWN.twin, game))
+  if (game === 'story') return mine(cards, part(STORY, no, 1, game))
+  if (game === 'draw') return part(DRAW, no, 6, game).filter((_, i) => i % 2 === (first ? 0 : 1))
+  if (game === 'emoji') return part(EMOJI, no, 1, game)
   if (game === 'clock') return mix([4, 5, 6, 7, 8, 9, 10, 11, 12], rnd).slice(0, 3)
   if (game === 'memory') { const faces = mix(CARDS, rnd).slice(0, 8); return mix([...faces, ...faces], rnd) }
   if (game === 'stars') return Array.from({ length: 46 }, (_, i) => ({ at: i * .5 + rnd() * .4, x: .07 + rnd() * .86, speed: .3 + rnd() * .22 + i * .003, gold: i % 9 === 6 }))
@@ -60,11 +65,11 @@ export function memory(deck, moves) {
 }
 export const LINES = 8
 
-// new: nobody has begun. turn: something waits for me. wait: the other one is next. done: finished. live: only together.
+// done: a result I have not seen yet. new: nobody has begun. turn: something waits for me. wait: the other one is next. live: only together.
 export function status(game, st) {
   const G = GAMES[game]
   if (G.kind === 'live') return 'live'
-  if (st.done) return 'done'
+  if (st.done || st.last && !st.last.seen) return 'done'
   if (G.kind === 'turns') return !st.moves.length ? 'new' : st.moves.at(-1).mine ? 'wait' : 'turn'
   const at = i => st.steps.find(s => s.step === i)
   if (!st.steps.length) return 'new'

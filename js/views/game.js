@@ -10,9 +10,11 @@ import { calm, buzz } from '../motion.js'
 import { online } from './seen.js'
 
 const HANDS = ['✊', '✋', '✌️']
+// Seconds until the next round comes by itself. More where there is something to read.
+const REST = { turns: 12, plain: 20, riddle: 25 }, READ = 40
 export function game(root, app, id) {
   const G = GAMES[id], here = `dates/${id}`
-  let st = null, first = true, cur = 0, busy = false, stage = '', open = [], far = {}, running = null, sheetPad = null, peek = null, guess = null, gone = false
+  let st = null, first = true, cur = 0, busy = false, stage = '', open = [], far = {}, running = null, sheetPad = null, peek = null, guess = null, gone = false, rest = null, back = false
   const live = () => app.peer && app.where === here
   const say = (k, more = {}) => app.live?.send({ g: id, k, ...more })
   const items = () => deal(id, st.no, st.cards ?? [], first)
@@ -21,7 +23,7 @@ export function game(root, app, id) {
   const cheer = (big, el = $('.play', root)) => { const r = el?.getBoundingClientRect(); if (big) app.sparks.fireworks(5); else if (r) app.sparks.burst(r.left + r.width / 2, r.top + 90, { count: 30 }); buzz(big ? [30, 50, 60] : 25) }
 
   root.innerHTML = String(html`<header class="head"><a class="round" href="#/dates" aria-label="${t('a_back')}">${icons.back}</a><h1>${G.name[lang]}</h1></header>
-    <p class="with" role="status"></p><section class="card play play-${id}"><p class="hint">${t('loading')}</p></section><p class="hint inset">${G.rule[lang]}</p>`)
+    <p class="with" role="status"></p><section class="card play play-${id}"><p class="hint">${t('loading')}</p></section><p class="hint inset">${G.rule[lang]}</p><p class="before inset"></p>`)
   const box = $('.play', root)
   const put = content => { box.innerHTML = String(content) }
 
@@ -31,14 +33,36 @@ export function game(root, app, id) {
     el.className = `with ${live() ? 'on' : ''}`
     el.innerHTML = String(live() ? html`<i class="dot on"></i>${doing ? t(far.doing, { name }) : t('g_here', { name })}` : online(app) ? html`<i class="dot on"></i>${t('g_online', { name })} <button class="link" data-do="call">${t('g_call')}</button>` : html`<i class="dot"></i>${t(G.kind === 'live' ? 'g_alone' : 'g_later', { name })}`)
   }
-  async function load() {
-    const all = await api.games(), next = all.games[id]
-    if (gone) return
+  // A finished round stays on the page until somebody goes on. go: that is now.
+  async function load(go = false) {
+    const all = await api.games(); let next = all.games[id]
+    if (gone || st?.done && !go) return
+    const l = next.last
+    if (l && (!l.seen || !go && l.no === st?.no)) { next = await api.result(id, l.no); if (gone || st?.done && !go) return }
     const fresh = !st || st.no !== next.no
     first = all.first; const before = JSON.stringify(st); st = next
-    if (fresh) { running?.stop(); running = null; cur = 0; open = []; peek = null; guess = null; stage = ''; if (G.kind === 'plain') { cur = Array.from({ length: G.steps }, (_, i) => i).find(i => !at(i).mine) ?? G.steps } }
+    if (fresh) begin()
     if (fresh || before !== JSON.stringify(st)) { peek = null; news(fresh) }
   }
+  function begin() {
+    running?.stop(); running = null; cur = 0; open = []; peek = null; guess = null; stage = ''; rest = null; back = false; far.ready = far.mine = false; far.score = null
+    if (G.kind === 'plain') cur = Array.from({ length: G.steps }, (_, i) => i).find(i => !at(i).mine) ?? G.steps
+  }
+  const goOn = () => app.attempt(async () => { await load(true); box.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) })
+  const lookBack = () => app.attempt(async () => { st = await api.result(id, st.last.no); if (gone) return; begin(); back = true; render() })
+  // Counts only while somebody is looking, and stops for whoever wants to stay.
+  function restLine() {
+    const el = $('.by-itself', box), head = $('.ask-this', box); if (!el) return
+    if (el.previousElementSibling !== head) box.prepend(head, el) // on top, where it is seen before the list is read
+    rest ??= back ? 0 : id === 'story' ? READ : REST[G.kind]
+    el.innerHTML = String(rest > 0 ? html`<span>${t('g_on_in', { n: rest })}</span> <button class="link" data-do="stay">${t('g_stay')}</button>` : back ? '' : t('g_stays'))
+  }
+  function tick() {
+    const el = $('.by-itself span', box); if (!el || document.hidden || !(rest > 0)) return
+    if (--rest) el.textContent = t('g_on_in', { n: rest }); else { restLine(); goOn() }
+  }
+  const reading = () => { if (rest > 0 && rest < 8) { rest = 9; tick() } }
+  for (const k of ['touchmove', 'wheel']) root.addEventListener(k, reading, { passive: true })
   // Something changed: never take away what somebody is just typing, drawing or catching.
   function news(fresh) {
     const now = place()
@@ -54,11 +78,16 @@ export function game(root, app, id) {
     })
     busy = false
   }
-  async function again() { await app.attempt(async () => { st = await api.again(id, st.no); app.tell(); running?.stop(); running = null; cur = 0; open = []; peek = null; guess = null; stage = ''; if (!gone) { render(); toast(t('g_new')) } }) }
+  async function again() { await app.attempt(async () => { st = await api.again(id, st.no); app.tell(); begin(); if (!gone) { render(); toast(t('g_new')) } }) }
   const place = () => G.kind === 'live' ? 'live' : G.kind === 'turns' ? `turns ${st.moves.length}` : G.kind === 'riddle' ? (!at(0).mine ? 'make' : !at(0).theirs ? 'wait' : !at(1).mine ? 'guess' : 'end') : cur >= G.steps || G.steps === 1 && at(0).theirs ? 'end' : at(cur).mine ? `show ${cur}` : `ask ${cur}`
-  const foot = more => html`<div class="row foot"><button class="quiet" data-do="again">${t('g_again')}</button>${more ?? html`<a class="main" href="#/dates">${t('g_done')}</a>`}</div>`
+  const foot = more => st.done ? html`<div class="row foot"><a class="quiet" href="#/dates">${t('g_done')}</a><button class="main" data-do="on">${t('g_on')}</button></div><p class="by-itself hint"></p>` : html`<div class="row foot"><button class="quiet" data-do="again">${t('g_again')}</button>${more ?? html`<a class="main" href="#/dates">${t('g_done')}</a>`}</div>`
 
   function render() {
+    draw(); restLine()
+    const old = G.kind !== 'live' && !st.done && st.last && !(st.moves ?? st.steps).some(x => x.mine)
+    $('.before', root).innerHTML = old ? String(html`<button class="link" data-do="before">${t('g_before')}</button>`) : ''
+  }
+  function draw() {
     stage = place(); who()
     if (G.kind === 'live') return paint()
     if (G.kind === 'turns') return ({ four: showFour, memory: showMemory, story: showStory })[id]()
@@ -186,8 +215,8 @@ export function game(root, app, id) {
     if (p.k === 'ready' && id === 'stars' && stage.startsWith('ask')) { far.ready = true; if (far.mine) { say('go'); count(catchStars) } else { const b = $('.over b', box); if (b && !running) b.textContent = t('g_is_ready', { name }) } }
     if (p.k === 'go' && id === 'stars' && far.mine) count(catchStars)
     if (p.k === 'score' && Number.isInteger(p.n)) { far.score = Math.min(999, Math.max(0, p.n)); const e = $('.points .theirs', box); if (e) e.textContent = `${name}: ${far.score}` }
-    if (p.k === 'peek' && id === 'memory' && Number.isInteger(p.n) && !open.length && (!myTurn() || !st.moves.length)) { peek = p.n; render() }
-    if (p.k === 'col' && id === 'four' && !myTurn()) for (const b of box.querySelectorAll('[data-col]')) b.classList.toggle('over-it', Number(b.dataset.col) === p.n)
+    if (p.k === 'peek' && id === 'memory' && !st.done && Number.isInteger(p.n) && !open.length && (!myTurn() || !st.moves.length)) { peek = p.n; render() }
+    if (p.k === 'col' && id === 'four' && !st.done && !myTurn()) for (const b of box.querySelectorAll('[data-col]')) b.classList.toggle('over-it', Number(b.dataset.col) === p.n)
     if (id === 'paint' && sheetPad) {
       if (p.k === 'line' && typeof p.i === 'string' && p.i.length < 20 && Number.isInteger(p.at)) sheetPad.far(p.i, p.l, p.at)
       if (p.k === 'undo' && typeof p.i === 'string') sheetPad.undo(p.i)
@@ -233,6 +262,9 @@ export function game(root, app, id) {
     if (what === 'clear') { sheetPad.clear(); own = []; if (id === 'paint') say('clear') }
     if (what === 'next') { cur++; say('next', { n: cur }); render() }
     if (what === 'again') again()
+    if (what === 'on') goOn()
+    if (what === 'before') lookBack()
+    if (what === 'stay') { rest = 0; restLine(); $('[data-do=on]', box)?.focus({ preventScroll: true }) }
     if (what === 'call') { say('call'); toast(t('g_called', { name })) }
     if (what === 'drawn') { if (sheetPad.empty) return toast(t('g_draw_first')); const w = items()[Number($('[name=word]:checked', box).value)]; send({ lines: sheetPad.lines, secret: { de: w.de, en: w.en } }, false, 0) }
     if (what === 'keep') $('canvas', box).toBlob(blob => { const a = document.createElement('a'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 1000; x.fillStyle = '#fbfbff'; x.fillRect(0, 0, 1000, 1000); x.drawImage($('canvas', box), 0, 0); a.href = c.toDataURL('image/png'); a.download = 'zu-zweit.png'; a.click() })
@@ -243,9 +275,9 @@ export function game(root, app, id) {
   box.addEventListener('pointerup', () => setTimeout(pointer))
 
   if (G.kind === 'live') { stage = 'live'; render() } else app.attempt(load)
-  const beat = setInterval(who, 3000)
+  const beat = setInterval(who, 3000), second = setInterval(tick, 1000)
   return {
-    leave() { gone = true; clearInterval(beat); running?.stop() },
+    leave() { gone = true; clearInterval(beat); clearInterval(second); running?.stop() },
     news() { if (G.kind !== 'live') load().catch(() => {}) }, there: () => { if (!live()) { far.ready = false; const b = $('.over button', box); if (b?.disabled && far.mine && !running) { far.mine = false; b.disabled = false; b.textContent = t('g_start'); $('.over b', box).textContent = '' } } else if (id === 'paint') say('hello'); who() }, hear, update: who,
   }
 }
